@@ -88,7 +88,7 @@ function cover(x, src, sw, sh, slot, mirror) {
 }
 
 /* ---------- Halaman ---------- */
-["#ffffff", "#b9dcb9", "#f4ebcd"].forEach((warna, i) => {
+["#8e2f3c", "#fbf1da", "#ffffff"].forEach((warna, i) => {
   const kelopak = [0, 72, 144, 216, 288].map(a => `<ellipse cy='-10' rx='7' ry='9' transform='rotate(${a})'/>`).join("");
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 40 40'><g fill='${warna}' stroke='#8fae8b' stroke-width='.8'>${kelopak}</g><circle r='4.5' fill='#e0bd6e'/></svg>`;
   document.documentElement.style.setProperty("--b" + (i + 1), `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
