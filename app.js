@@ -102,14 +102,14 @@ function home() {
   const [pria, wanita] = C.nama.split("&").map(s => s.trim());
   show(h("div", { className: "beranda" },
     bunga,
-    h("p", { className: "atas" }, "THE WEDDING OF"),
-    h("div", { className: "nama" }, h("span", {}, pria), h("em", {}, "&"), h("span", {}, wanita || "")),
-    h("div", { className: "garis" }, "❀"),
+    h("p", { className: "atas" }, "WELCOME TO THE", h("br"), "WEDDING MEMORIES OF"),
+    h("div", { className: "nama" }, h("span", {}, pria + " ", h("em", {}, "&")), h("span", {}, wanita || "")),
+    C.tanggal && h("p", { className: "tgl" }, C.tanggal),
     h("div", { className: "bawah" },
-      h("p", {}, "Abadikan momen dan titipkan doa terbaikmu untuk kami."),
-      C.tanggal && h("p", {}, C.tanggal),
-      link("📸 Buat Kenangan", "#/buat"),
-      link("📖 Jelajahi Kenangan", "#/feed", "ghost"))
+      h("p", { className: "kotak" }, "Abadikan momen dan titipkan doa terbaikmu untuk kami."),
+      link("Buka Wedding Gallery", "#/feed"),
+      link("Buat Momen", "#/buat", "ghost"),
+      h("p", { className: "fitur" }, "FOTO · REELS · STORY · WISHES"))
   ), !Store.live && h("p", { className: "center" }, "Mode demo: data hanya tersimpan di perangkat ini."));
 }
 
