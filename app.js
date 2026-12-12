@@ -115,13 +115,11 @@ function home() {
 
 function pilih() {
   draft = { id: crypto.randomUUID(), facing: "user", frame: FRAMES[0] };
-  const nama = h("input", { maxLength: 60, placeholder: "Masukkan namamu", autocomplete: "name", value: guest, oninput: () => guest = nama.value });
   const opt = (type, title, desc) => h("button", { className: "card", type: "button", onclick: () => {
-    if (!guest.trim()) { nama.focus(); return toast("Isi namamu dulu ya"); }
     draft.type = type;
     type === "photo" ? pilihBingkai() : type === "video" ? kameraVideo() : tulis();
   } }, h("h3", {}, title), h("p", {}, desc));
-  show(back("#/"), h("h2", {}, "Siapa namamu?"), nama, h("h2", {}, "Pilih jenis kenangan"),
+  show(back("#/"), h("h2", {}, "Pilih jenis kenangan"),
     opt("photo", "📸 Kirim Foto", "Foto berbingkai, bisa ditambah pesan suara."),
     opt("video", "🎥 Kirim Video", "Ucapan dan doa lewat video singkat."));
 }
