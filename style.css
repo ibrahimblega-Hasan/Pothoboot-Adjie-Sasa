@@ -227,3 +227,38 @@ button.card{flex:1}
 .stage+.hero{flex:none}
 /* galeri */
 .fab{margin-top:auto}
+
+/* === Galeri ala Instagram === */
+#app:has(.ig){padding:14px 14px 0;gap:0}
+.ig{flex:1;display:flex;flex-direction:column;gap:12px;font-size:.92rem;padding-bottom:12px}
+.ig button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.ig-atas{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.ig-kepala{display:grid;grid-template-columns:auto 1fr 1fr 1fr;align-items:center;gap:8px;text-align:center}
+.ig-kepala b{display:block;font-size:1.2rem}
+.ig-avatar{width:78px;height:78px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:400 1.6rem "Great Vibes",cursive;color:#2f5d43;background:#fff;border:3px solid #a9cdad;box-shadow:0 0 0 3px #fff inset}
+.ig .ig-bagikan{background:var(--panel);border-radius:10px;padding:7px;font-weight:600}
+.ig-dua{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ig-sorot{display:flex;flex-direction:column;gap:3px;padding:12px;border-radius:14px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#3f7254,#6fa882)}
+.ig-sorot+.ig-sorot{background:linear-gradient(135deg,#8a7038,#c2a565)}
+.ig-sorot small{font-size:.6rem;letter-spacing:2px;opacity:.85}
+.ig-sorot span{font-size:.72rem;line-height:1.35;opacity:.9}
+.ig-judul{font-weight:600}
+.ig-cerita{display:flex;gap:12px;overflow-x:auto;flex:none;padding-bottom:4px}
+.ig-cerita>*{flex:none;width:66px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;text-decoration:none;color:inherit}
+.ig-cerita img,.ig-cerita i{width:62px;height:62px;border-radius:50%;object-fit:cover;border:2px solid #5f9573;padding:2px;background:#fff;font-style:normal;font-size:1.4rem;display:flex;align-items:center;justify-content:center}
+.ig-cerita span{font-size:.68rem;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ig-tab{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #3f725433}
+.ig .ig-tab button{padding:10px 0;font-size:.75rem;letter-spacing:1px;opacity:.55;border-bottom:2px solid transparent}
+.ig .ig-tab button.on{opacity:1;border-color:var(--m);font-weight:600}
+.ig-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin:-10px -14px 0}
+.ig-grid button{padding:0;aspect-ratio:4/5;overflow:hidden;background:var(--panel)}
+.ig-grid img,.ig-grid video{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.ig-wishes{display:flex;flex-direction:column;gap:10px}
+.ig .ig-wishes .card{flex:none;background:var(--panel);padding:14px;border-radius:14px}
+.ig-kosong{grid-column:1/-1;text-align:center;padding:30px 20px;opacity:.7}
+.ig-bawah{position:sticky;bottom:0;margin:0 -14px;display:flex;justify-content:space-around;align-items:center;padding:8px 0 calc(8px + env(safe-area-inset-bottom));background:#ffffffd9;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid #3f725422}
+.ig-bawah a,.ig-bawah button{font:1.3rem sans-serif;text-decoration:none;color:var(--m);background:none;border:0;padding:4px 10px;cursor:pointer}
+.ig-bawah .kamera{background:var(--m);border-radius:50%;width:50px;height:50px;display:flex;align-items:center;justify-content:center;padding:0}
+/* Memory Wall bergaya polaroid */
+#app:has(.tabs a.on[href="#/dinding"]) .grid .card{background:#fff;border-radius:4px;padding:8px 8px 14px;box-shadow:0 6px 14px #2a4a3826;rotate:-1.5deg}
+#app:has(.tabs a.on[href="#/dinding"]) .grid .card:nth-child(even){rotate:1.5deg}
