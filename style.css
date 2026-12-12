@@ -365,3 +365,20 @@ dialog::backdrop,dialog.lembar::backdrop{background:#3a2a2066}
 @keyframes cetak{from{transform:translateY(calc(-100% - 16px))}to{transform:translateY(0)}}
 @keyframes kedip{to{opacity:.2}}
 @media (prefers-reduced-motion:reduce){.keluar canvas{animation-duration:.01s}}
+
+/* === Pilihan potret / lanskap === */
+.arah{display:flex;gap:8px}
+.arah button{flex:1;padding:10px;border-radius:999px;border:1px solid #c8a467;background:none;color:#7a2634;font:600 .95rem "Playfair Display",serif;cursor:pointer}
+.arah button[aria-pressed=true]{background:#7a2634;color:#fff}
+.miring{margin:-8px 0 0;text-align:center;font-size:.85rem}
+.jepret{width:min(100%,calc(42dvh * var(--r)));aspect-ratio:var(--r)}
+.deret button{width:auto;height:48px}
+@media (orientation:landscape) and (max-height:560px){
+  #app:has(.jepret){max-width:none;height:100dvh;min-height:0;padding:10px 16px;display:grid;grid-template-columns:auto minmax(180px,1fr);grid-template-rows:auto auto auto auto 1fr;gap:4px 16px}
+  #app:has(.jepret)>*{grid-column:2;margin:0}
+  #app:has(.jepret)>.jepret{grid-column:1;grid-row:1/-1;align-self:center;height:calc(100dvh - 20px);width:auto}
+  #app:has(.jepret) h2{font-size:1.1rem;text-align:center}
+  #app:has(.jepret) .hero{gap:6px}
+  #app:has(.jepret) .btn{padding:8px}
+  #app:has(.jepret) .deret button{height:34px}
+}
