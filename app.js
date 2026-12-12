@@ -197,40 +197,79 @@ const camHelp = () => toast("Kamera tidak bisa dibuka. Izinkan akses, buka di Ch
 
 async function kameraFoto() {
   ukur(draft.frame);
-  const cv = h("canvas", { width: W, height: H }), x = cv.getContext("2d");
+  const jumlah = SLOTS.length, rasio = SLOTS[0][2] / SLOTS[0][3]; // bentuk kotak foto di bingkai
+  const foto = [];
+  let aktif = 0;
   const v = h("video", { muted: true, playsInline: true });
-  let slot = 0;
-  drawFrame(x, draft.frame);
-  const title = h("h2", {}, "Foto 1 dari " + SLOTS.length);
-  const render = () => {
-    if (!cv.isConnected) return;
-    if (slot < SLOTS.length && v.videoWidth) cover(x, v, v.videoWidth, v.videoHeight, slot, draft.facing === "user");
-    requestAnimationFrame(render);
+  const title = h("h2", {});
+  const tepi = (1 - 1 / rasio) * 50 + "%"; // bagian atas/bawah yang tidak masuk bingkai
+  const kotak = h("div", { className: "jepret" }, v,
+    h("i", { className: "potong atas-p", style: "height:" + tepi }),
+    h("i", { className: "potong bawah-p", style: "height:" + tepi }));
+  const kecil = (c, i, onclick) => h("button", { type: "button", "aria-label": "Foto " + (i + 1), onclick, style: "aspect-ratio:" + rasio },
+    c ? h("img", { src: c.toDataURL("image/jpeg", .8), alt: "" }) : String(i + 1));
+  const deret = h("div", { className: "deret" });
+
+  // potong bagian tengah jadi persegi
+  const persegi = (src, sw, sh, mirror) => {
+    const s = Math.min(sw, sh), c = h("canvas", { width: s, height: s }), x = c.getContext("2d");
+    if (mirror) { x.translate(s, 0); x.scale(-1, 1); }
+    x.drawImage(src, (sw - s) / 2, (sh - s) / 2, s, s, 0, 0, s, s);
+    return c;
   };
-  const next = () => {
-    if (++slot < SLOTS.length) return title.textContent = `Foto ${slot + 1} dari ${SLOTS.length}`;
-    title.textContent = "Sudah pas?";
-    controls.replaceChildren(h("div", { className: "row" },
-      btn("Ulangi", kameraFoto, "ghost"),
-      btn("Gunakan Foto Ini", () => cv.toBlob(b => { draft.media = b; detail(); }, "image/jpeg", .9))));
+  const simpan = c => {
+    foto[aktif] = c;
+    const kosong = Array.from({ length: jumlah }, (_, i) => i).find(i => !foto[i]);
+    kosong === undefined ? periksa() : potret(kosong);
   };
-  const shutter = btn("📸 Ambil Foto", () => v.videoWidth ? next() : toast("Kamera belum siap"));
+  const shutter = btn("📸 Ambil Foto", () => v.videoWidth ? simpan(persegi(v, v.videoWidth, v.videoHeight, draft.facing === "user")) : toast("Kamera belum siap"));
   const fromFile = fileFallback("image/*", async file => {
     try {
       const img = await createImageBitmap(file);
-      if (slot >= SLOTS.length) return;
-      cover(x, img, img.width, img.height, slot); next();
+      simpan(persegi(img, img.width, img.height));
     } catch { toast("Format foto tidak didukung"); }
     fromFile[1].value = "";
   });
+  const nyalakan = async () => {
+    v.className = draft.facing === "user" ? "mirror" : "";
+    try {
+      const s = await openCamera(false);
+      if (s) { v.srcObject = s; await v.play(); }
+    } catch { if (v.isConnected) camHelp(); }
+  };
   const controls = h("div", { className: "hero" }, shutter,
-    btn("Ganti kamera", () => { draft.facing = draft.facing === "user" ? "environment" : "user"; kameraFoto(); }, "ghost"), fromFile);
-  show(back("#/"), title, h("div", { className: "stage strip" }, cv), controls);
-  render();
-  try {
-    const s = await openCamera(false);
-    if (s) { v.srcObject = s; await v.play(); }
-  } catch { if (cv.isConnected) camHelp(); }
+    btn("Ganti kamera", () => { draft.facing = draft.facing === "user" ? "environment" : "user"; nyalakan(); }, "ghost"), fromFile);
+
+  // 1. ambil foto satu per satu
+  function potret(i) {
+    const perluNyala = !kotak.isConnected;
+    aktif = i;
+    title.textContent = `Foto ${i + 1} dari ${jumlah}`;
+    deret.replaceChildren(...Array.from({ length: jumlah }, (_, n) => kecil(foto[n], n, () => potret(n))));
+    deret.children[i].classList.add("on");
+    if (perluNyala) { show(back("#/"), title, kotak, deret, controls); nyalakan(); }
+  }
+  // 2. cek semua foto, ketuk untuk mengulang satu
+  function periksa() {
+    stopAll();
+    show(back("#/"), h("h2", {}, "Sudah cocok?"), h("p", { className: "center" }, "Ketuk foto yang ingin diulang."),
+      h("div", { className: "cek" }, foto.map((c, i) => kecil(c, i, () => potret(i)))),
+      h("div", { className: "row" },
+        btn("Ulangi Semua", () => { foto.length = 0; potret(0); }, "ghost"),
+        btn("Masukkan ke Bingkai", pasang)));
+  }
+  // 3. baru dimasukkan ke bingkai
+  function pasang() {
+    ukur(draft.frame);
+    const cv = h("canvas", { width: W, height: H }), x = cv.getContext("2d");
+    drawFrame(x, draft.frame);
+    foto.forEach((c, i) => cover(x, c, c.width, c.height, i));
+    show(back("#/"), h("h2", {}, "Hasil fotomu"), h("div", { className: "stage strip" }, cv),
+      h("div", { className: "hero" }, h("div", { className: "row" },
+        btn("Ganti Foto", periksa, "ghost"),
+        btn("Gunakan Foto Ini", () => cv.toBlob(b => { draft.media = b; detail(); }, "image/jpeg", .9)))));
+  }
+  potret(0);
 }
 
 const mime = list => list.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
