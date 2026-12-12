@@ -359,6 +359,19 @@ async function qr() {
   } catch (e) { box.textContent = e.message; }
 }
 
+// Ikon garis untuk menu galeri
+const ikon = nama => {
+  const s = document.createElement("span");
+  s.className = "ikon";
+  s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + {
+    rumah: '<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>',
+    reels: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M3 8.5h18M8 3l3 5.5M14 3l3 5.5M10 12v6l5-3z"/>',
+    kamera: '<path d="M4 7h3.5L9 4.5h6L16.5 7H20a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>',
+    kotak: '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>',
+    pesawat: '<path d="M22 3 9.5 10M22 3l-7.5 18-5-11L2 6.5z"/>'
+  }[nama] + "</svg>";
+  return s;
+};  
 /* ---------- Galeri ala profil media sosial ---------- */
 async function profil() {
   const mine = run;
@@ -368,8 +381,8 @@ async function profil() {
   const post = angka("posts"), reel = angka("reels"), wish = angka("wishes");
   const isi = h("div", {}, "Memuat…"), cerita = h("div", { className: "ig-cerita" });
   const jenis = { post: r => r.type === "photo", reels: r => r.type === "video", wishes: r => r.message };
-  const tabs = [["post", "▦ POSTS"], ["reels", "▶ REELS"], ["wishes", "💬 WISHES"]].map(([id, label]) =>
-    h("button", { type: "button", onclick: () => pilihTab(id) }, label));
+  const tabs = [["post", "kotak", "Posts"], ["reels", "reels", "Reels"], ["wishes", "pesawat", "Ucapan"]].map(([id, gambar, label]) =>
+    h("button", { type: "button", "aria-label": label, onclick: () => pilihTab(id) }, ikon(gambar)));
   function pilihTab(id) {
     aktif = id;
     tabs.forEach((t, i) => t.className = ["post", "reels", "wishes"][i] === id ? "on" : "");
@@ -402,11 +415,11 @@ async function profil() {
     h("div", { className: "ig-tab" }, tabs),
     isi),
     h("nav", { className: "ig-bawah" },
-      h("a", { href: "#/", "aria-label": "Beranda" }, "🏠"),
-      h("button", { type: "button", "aria-label": "Posts", onclick: () => pilihTab("post") }, "▦"),
-      h("a", { href: "#/buat", className: "kamera", "aria-label": "Buat momen" }, "📷"),
-      h("button", { type: "button", "aria-label": "Reels", onclick: () => pilihTab("reels") }, "🎬"),
-      h("button", { type: "button", "aria-label": "Wishes", onclick: () => pilihTab("wishes") }, "💬")));
+    h("a", { href: "#/", "aria-label": "Beranda" }, ikon("rumah")),
+    h("button", { type: "button", "aria-label": "Reels", onclick: () => pilihTab("reels") }, ikon("reels")),
+    h("a", { href: "#/buat", "aria-label": "Buat momen" }, ikon("kamera")),
+    h("button", { type: "button", "aria-label": "Posts", onclick: () => pilihTab("post") }, ikon("kotak")),
+    h("button", { type: "button", "aria-label": "Ucapan", onclick: () => pilihTab("wishes") }, ikon("pesawat"))));
   try {
     rows = await Store.list(false);
     if (mine !== run) return;
