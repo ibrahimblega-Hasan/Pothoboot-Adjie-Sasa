@@ -323,6 +323,13 @@ dialog::backdrop,dialog.lembar::backdrop{background:#3a2a2066}
 .a-tutup{height:64%;clip-path:none;background:url("amplop-tutup.svg") center/100% 100% no-repeat}
 .a-segel{width:86px;height:86px;left:calc(50% - 43px);top:calc(60% - 48px);font-size:1.55rem;color:#4a3410;border:5px solid #c9a35a;background:radial-gradient(circle at 35% 30%,#fbeac0,#e2c37e 60%,#c29c52);box-shadow:inset 0 0 0 2px #fdf0cc,inset 0 3px 8px #8a682c80,0 6px 12px #3a4a2a80}
 
+/* === Menu bawah gelap dengan gelembung geser === */
+.ig-bawah{bottom:calc(10px + env(safe-area-inset-bottom));margin:0 -4px 8px;padding:6px;border-radius:44px;background:#111714e6;border:1px solid #ffffff2e;box-shadow:inset 0 1px 1px #ffffff40,0 10px 26px #0006;-webkit-backdrop-filter:blur(18px) saturate(1.8);backdrop-filter:blur(18px) saturate(1.8);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;z-index:5}
+.ig-bawah a,.ig-bawah button,.ig .ig-bawah button{flex:1;position:relative;z-index:1;color:#fff;padding:12px 0;-webkit-tap-highlight-color:transparent}
+.ig-bawah .ikon{width:28px;height:28px}
+.gelembung-menu{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px) / 5);border-radius:40px;background:#ffffff2e;pointer-events:none;transition:translate .45s cubic-bezier(.3,1.5,.5,1),scale .25s}
+.gelembung-menu.tarik{scale:1.18 1.22;transition:scale .25s;background:linear-gradient(160deg,#ffffff40,#ffffff14 50%,#bfe0ff30);border:1px solid #ffffffa6;box-shadow:inset 0 0 14px #ffffff80,0 4px 14px #0007}
+
 /* === Menu bawah transparan === */
 .ig-bawah{background:linear-gradient(180deg,#ffffff59,#ffffff26);border:1px solid #ffffffe6;box-shadow:inset 0 1px 2px #fff,inset 0 -6px 14px #ffffff59,0 8px 24px #3a2a2030;-webkit-backdrop-filter:blur(9px) saturate(1.8);backdrop-filter:blur(9px) saturate(1.8)}
 .ig-bawah a,.ig-bawah button,.ig .ig-bawah button{color:#264432}
