@@ -365,3 +365,16 @@ document.title = "Kenangan " + C.nama;
 router();
 if (["", "#", "#/"].includes(location.hash)) envelope();
 })();
+
+/* ---------- Gelombang air saat tombol disentuh ---------- */
+document.addEventListener("pointerdown", e => {
+  if (!e.target.closest(".btn, button")) return;
+  for (let i = 0; i < 2; i++) {
+    const g = document.createElement("span");
+    g.className = "gelombang";
+    g.style.left = e.clientX + "px";
+    g.style.top = e.clientY + "px";
+    document.body.append(g);
+    setTimeout(() => g.remove(), 1000);
+  }
+});
