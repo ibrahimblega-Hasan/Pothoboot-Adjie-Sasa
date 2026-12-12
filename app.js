@@ -63,7 +63,7 @@ function drawFrame(x, f) {
   x.textAlign = "center";
   x.font = "500 32px Cinzel, serif";
   x.fillText("THE WEDDING OF", W / 2, 130);
-  x.font = "500 72px Cinzel, serif";
+  x.font = "110px 'Great Vibes', cursive";
   x.fillText(C.nama, W / 2, 240, W - 140);
   x.font = "92px 'Pinyon Script', cursive";
   x.fillText("Bahagia Selamanya", W / 2, 1462);
@@ -115,7 +115,7 @@ function pilih() {
 }
 
 async function pilihBingkai() {
-  await Promise.all(["500 72px Cinzel", "92px 'Pinyon Script'"].map(f => document.fonts.load(f))).catch(() => {});
+  await Promise.all(["110px 'Great Vibes'", "92px 'Pinyon Script'"].map(f => document.fonts.load(f))).catch(() => {});
   const list = FRAMES.map(f => {
     const cv = h("canvas", { width: W, height: H }), x = cv.getContext("2d");
     x.fillStyle = "#c9b8a6"; x.fillRect(0, 0, W, H); drawFrame(x, f);
