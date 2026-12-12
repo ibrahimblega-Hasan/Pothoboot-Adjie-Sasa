@@ -375,19 +375,21 @@ const ikon = nama => {
 
 // Pilihan foto atau video dari tombol +
 function tambah() {
-  const mulai = type => {
+  const mulai = type => setTimeout(() => { // jeda agar gelombangnya terlihat
+    if (!d.open) return;
     d.close(); stopAll();
     draft = { id: crypto.randomUUID(), type, facing: "user", frame: FRAMES[0] };
     type === "photo" ? pilihBingkai() : kameraVideo();
-  };
+  }, 350);
+  const opsi = (gambar, label, type) => btn([ikon(gambar), label], () => mulai(type), "ghost opsi");
   const d = h("dialog", { className: "lembar", onclose: () => d.remove() },
-    h("h3", {}, "Buat momen"),
-    btn("📸 Foto", () => mulai("photo")),
-    btn("🎥 Video", () => mulai("video"), "ghost"),
+    h("h3", {}, "Silahkan pilih"),
+    opsi("kamera", "Foto", "photo"),
+    opsi("reels", "Video", "video"),
     btn("Batal", () => d.close(), "ghost"));
   document.body.append(d);
   d.showModal();
-}  
+}
 /* ---------- Galeri ala profil media sosial ---------- */
 async function profil() {
   const mine = run;
@@ -471,12 +473,14 @@ if (["", "#", "#/"].includes(location.hash)) envelope();
 /* ---------- Gelombang air saat tombol disentuh ---------- */
 document.addEventListener("pointerdown", e => {
   if (!e.target.closest(".btn, button")) return;
+  const kotak = e.target.closest("dialog"), r = kotak?.getBoundingClientRect();
   for (let i = 0; i < 2; i++) {
     const g = document.createElement("span");
     g.className = "gelombang";
-    g.style.left = e.clientX + "px";
-    g.style.top = e.clientY + "px";
-    document.body.append(g);
+    g.style.left = e.clientX - (r ? r.left : 0) + "px";
+    g.style.top = e.clientY - (r ? r.top : 0) + "px";
+    if (kotak) g.style.position = "absolute";
+    (kotak || document.body).append(g);
     setTimeout(() => g.remove(), 1000);
   }
 });
