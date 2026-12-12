@@ -88,17 +88,28 @@ function cover(x, src, sw, sh, slot, mirror) {
 }
 
 /* ---------- Halaman ---------- */
+["#ffffff", "#9cc3ea", "#d6e8fa"].forEach((warna, i) => {
+  const kelopak = [0, 72, 144, 216, 288].map(a => `<ellipse cy='-10' rx='7' ry='9' transform='rotate(${a})'/>`).join("");
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 40 40'><g fill='${warna}' stroke='#7fa9d6' stroke-width='.8'>${kelopak}</g><circle r='4.5' fill='#e0bd6e'/></svg>`;
+  document.documentElement.style.setProperty("--b" + (i + 1), `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+});
 function home() {
+  const bunga = h("div", { className: "bunga", "aria-hidden": "true" }, Array.from({ length: 18 }, (_, i) => {
+    const b = h("i");
+    b.style.cssText = `left:${(i * 37) % 100}%;--s:${14 + (i * 7) % 18}px;--d:${8 + (i * 3) % 7}s;--t:-${(i * 1.7) % 12}s`;
+    return b;
+  }));
+  const [pria, wanita] = C.nama.split("&").map(s => s.trim());
   show(h("div", { className: "beranda" },
+    bunga,
     h("p", { className: "atas" }, "THE WEDDING OF"),
-    h("div", { className: "couple" }, C.nama),
-    C.fotoSampul && h("div", { className: "foto" }, h("img", { src: C.fotoSampul, alt: "Foto " + C.nama })),
+    h("div", { className: "nama" }, h("span", {}, pria), h("em", {}, "&"), h("span", {}, wanita || "")),
+    h("div", { className: "garis" }, "❀"),
     h("div", { className: "bawah" },
       h("p", {}, "Abadikan momen dan titipkan doa terbaikmu untuk kami."),
       C.tanggal && h("p", {}, C.tanggal),
       link("📸 Buat Kenangan", "#/buat"),
-      link("📖 Jelajahi Kenangan", "#/feed", "ghost"),
-      C.galeriPengantin.length > 0 && link("Galeri Pengantin", "#/pengantin", "ghost"))
+      link("📖 Jelajahi Kenangan", "#/feed", "ghost"))
   ), !Store.live && h("p", { className: "center" }, "Mode demo: data hanya tersimpan di perangkat ini."));
 }
 
