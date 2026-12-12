@@ -110,9 +110,6 @@ FRAMES.unshift({
     x.font = "54px 'Pinyon Script', cursive"; x.fillText("The Wedding of", tx, H - 230);
     x.font = "500 58px Cinzel, serif"; x.fillText(pria, tx, H - 155, W / 2); x.fillText("& " + wanita, tx, H - 90, W / 2);
     x.font = "500 24px Cinzel, serif"; x.fillText(C.tanggal || "♡", tx, H - 40, W / 2);
-    const inisial = C.nama.split("&").map(s => s.trim()[0]).join("");
-    x.textAlign = "left"; x.fillStyle = "#ffffff"; x.font = "500 40px Cinzel, serif";
-    SLOTS.forEach(([sx, sy]) => x.fillText(inisial, sx + 16, sy + 46));
     this.bunga(x);
   },
   bunga(x) {
@@ -121,12 +118,9 @@ FRAMES.unshift({
     }
     if (bungaBawah.complete && bungaBawah.naturalWidth) x.drawImage(bungaBawah, W - 290, H - 320, 290, 320);
   },
-  // inisial dan bunga digambar ulang di atas foto yang baru dipasang
+  // bunga digambar ulang di atas foto yang baru dipasang
   hias(x, i) {
     const [sx, sy, sw, sh] = SLOTS[i];
-    const inisial = C.nama.split("&").map(s => s.trim()[0]).join("");
-    x.textAlign = "left"; x.fillStyle = "#ffffff"; x.font = "500 40px Cinzel, serif";
-    x.fillText(inisial, sx + 16, sy + 46);
     x.save(); x.beginPath(); x.rect(sx, sy, sw, sh); x.clip();
     this.bunga(x);
     x.restore();
