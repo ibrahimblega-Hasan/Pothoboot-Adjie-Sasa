@@ -31,15 +31,18 @@ const ornament = () => h("div", { className: "ornament", "aria-hidden": "true" }
 
 /* ---------- Pembuka amplop ---------- */
 function envelope() {
-  const enter = btn("Lanjut", () => { box.classList.add("leave"); setTimeout(() => box.remove(), 500); }, "enter");
-  const env = h("button", { type: "button", className: "env", "aria-label": "Buka amplop", onclick: () => {
-    box.classList.add("open"); env.disabled = true;
-    setTimeout(() => enter.focus(), 1600);
-  } },
-    h("span", { className: "env-back" }),
-    h("span", { className: "paper" }, h("span", {}, "Happy Wedding"), h("strong", {}, C.nama), h("span", {}, "♡")),
-    h("span", { className: "pocket" }), h("span", { className: "flap" }), h("span", { className: "seal" }, "♡"));
-  const box = h("div", { className: "intro" }, env, h("p", { className: "hint" }, "Ketuk amplopnya"), enter);
+  const inisial = C.nama.split("&").map(s => s.trim()[0]).join(" & ");
+  const el = (cls, ...isi) => h("span", { className: cls }, ...isi);
+  const buka = () => {
+    box.classList.add("open"); amplop.disabled = true;
+    setTimeout(() => box.classList.add("leave"), 3800); // lama kartu dibaca
+    setTimeout(() => box.remove(), 4300);
+  };
+  const amplop = h("button", { type: "button", className: "amplop", "aria-label": "Buka undangan", onclick: buka },
+    el("a-belakang"),
+    el("a-kartu", el("a-kecil", "HAPPY WEDDING"), el("a-nama", C.nama), el("a-kecil", C.tanggal || "❦")),
+    el("a-depan"), el("a-tutup"), el("a-segel", inisial));
+  const box = h("div", { className: "intro pembuka" }, amplop, h("p", { className: "hint" }, "Sentuh untuk membuka"));
   document.body.append(box);
 }
 
