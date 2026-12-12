@@ -89,14 +89,16 @@ function cover(x, src, sw, sh, slot, mirror) {
 
 /* ---------- Halaman ---------- */
 function home() {
-  show(h("div", { className: "hero" },
-    C.fotoSampul ? h("img", { className: "sampul", src: C.fotoSampul, alt: "Foto " + C.nama, onerror: e => e.target.remove() }) : ornament(),
-    h("p", { className: "center" }, "Selamat datang di hari bahagia"),
+  show(h("div", { className: "beranda" },
+    h("p", { className: "atas" }, "THE WEDDING OF"),
     h("div", { className: "couple" }, C.nama),
-    C.tanggal && h("p", { className: "center" }, C.tanggal),
-    link("📸 Buat Kenangan", "#/buat"),
-    link("📖 Jelajahi Kenangan", "#/feed", "ghost"),
-    C.galeriPengantin.length > 0 && link("Galeri Pengantin", "#/pengantin", "ghost")
+    C.fotoSampul && h("div", { className: "foto" }, h("img", { src: C.fotoSampul, alt: "Foto " + C.nama })),
+    h("div", { className: "bawah" },
+      h("p", {}, "Abadikan momen dan titipkan doa terbaikmu untuk kami."),
+      C.tanggal && h("p", {}, C.tanggal),
+      link("📸 Buat Kenangan", "#/buat"),
+      link("📖 Jelajahi Kenangan", "#/feed", "ghost"),
+      C.galeriPengantin.length > 0 && link("Galeri Pengantin", "#/pengantin", "ghost"))
   ), !Store.live && h("p", { className: "center" }, "Mode demo: data hanya tersimpan di perangkat ini."));
 }
 
