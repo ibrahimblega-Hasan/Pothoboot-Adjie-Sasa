@@ -123,8 +123,7 @@ function pilih() {
   } }, h("h3", {}, title), h("p", {}, desc));
   show(back("#/"), h("h2", {}, "Siapa namamu?"), nama, h("h2", {}, "Pilih jenis kenangan"),
     opt("photo", "📸 Kirim Foto", "Foto berbingkai, bisa ditambah pesan suara."),
-    opt("video", "🎥 Kirim Video", "Ucapan dan doa lewat video singkat."),
-    opt("wishes", "✍️ Tulisan Saja", "Doa tertulis tanpa wajah dan suara."));
+    opt("video", "🎥 Kirim Video", "Ucapan dan doa lewat video singkat."));
 }
 
 async function pilihBingkai() {
@@ -260,7 +259,7 @@ function detail() {
     : draft.type === "video" ? h("video", { className: "media", controls: true, playsInline: true, src: URL.createObjectURL(draft.media) })
     : h("div", { className: "card" }, draft.message);
   const name = h("input", { maxLength: 60, placeholder: "Namamu (wajib)", autocomplete: "name", value: guest });
-  const caption = draft.type !== "wishes" && h("input", { maxLength: 500, placeholder: "Caption (opsional)" });
+  const caption = draft.type !== "wishes" && h("input", { maxLength: 500, placeholder: "Tulis ucapan & doa" });
   const radio = (value, label, checked) => h("label", {}, h("input", { type: "radio", name: "vis", value, checked, style: "width:auto;margin-right:8px" }), label);
   const pub = radio("public", "Publik: bisa dilihat tamu lain", true), priv = radio("private", "Privat: hanya untuk kedua mempelai");
   const send = btn("Unggah Momen", async () => {
@@ -364,6 +363,7 @@ const ikon = nama => {
   const s = document.createElement("span");
   s.className = "ikon";
   s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + {
+    tambah: '<path d="M12 4v16M4 12h16"/>',
     rumah: '<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>',
     reels: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M3 8.5h18M8 3l3 5.5M14 3l3 5.5M10 12v6l5-3z"/>',
     kamera: '<path d="M4 7h3.5L9 4.5h6L16.5 7H20a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>',
@@ -372,6 +372,22 @@ const ikon = nama => {
   }[nama] + "</svg>";
   return s;
 };  
+
+// Pilihan foto atau video dari tombol +
+function tambah() {
+  const mulai = type => {
+    d.close(); stopAll();
+    draft = { id: crypto.randomUUID(), type, facing: "user", frame: FRAMES[0] };
+    type === "photo" ? pilihBingkai() : kameraVideo();
+  };
+  const d = h("dialog", { className: "lembar", onclose: () => d.remove() },
+    h("h3", {}, "Buat momen"),
+    btn("📸 Foto", () => mulai("photo")),
+    btn("🎥 Video", () => mulai("video"), "ghost"),
+    btn("Batal", () => d.close(), "ghost"));
+  document.body.append(d);
+  d.showModal();
+}  
 /* ---------- Galeri ala profil media sosial ---------- */
 async function profil() {
   const mine = run;
@@ -417,7 +433,7 @@ async function profil() {
     h("nav", { className: "ig-bawah" },
     h("a", { href: "#/", "aria-label": "Beranda" }, ikon("rumah")),
     h("button", { type: "button", "aria-label": "Reels", onclick: () => pilihTab("reels") }, ikon("reels")),
-    h("a", { href: "#/buat", "aria-label": "Buat momen" }, ikon("kamera")),
+    h("button", { type: "button", "aria-label": "Buat momen", onclick: tambah }, ikon("tambah")),
     h("button", { type: "button", "aria-label": "Posts", onclick: () => pilihTab("post") }, ikon("kotak")),
     h("button", { type: "button", "aria-label": "Ucapan", onclick: () => pilihTab("wishes") }, ikon("pesawat"))));
   try {
