@@ -258,8 +258,6 @@ function detail() {
     : h("div", { className: "card" }, draft.message);
   const name = h("input", { maxLength: 60, placeholder: "Namamu (wajib)", autocomplete: "name", value: guest });
   const caption = draft.type !== "wishes" && h("input", { maxLength: 500, placeholder: "Tulis ucapan & doa" });
-  const radio = (value, label, checked) => h("label", {}, h("input", { type: "radio", name: "vis", value, checked, style: "width:auto;margin-right:8px" }), label);
-  const pub = radio("public", "Publik: bisa dilihat tamu lain", true), priv = radio("private", "Privat: hanya untuk kedua mempelai");
   const send = btn("Unggah Momen", async () => {
     if (!name.value.trim()) return toast("Isi namamu dulu ya");
     if (recorder?.state === "recording") return toast("Selesaikan voice note dulu");
@@ -268,7 +266,7 @@ function detail() {
       await Store.save({
         id: draft.id, type: draft.type, guest_name: name.value.trim(),
         message: caption ? caption.value.trim() : draft.message,
-        visibility: pub.firstChild.checked ? "public" : "private"
+        visibility: "public"
       }, { media: draft.media || null, audio: draft.audio });
       sukses();
     } catch (e) {
@@ -278,7 +276,7 @@ function detail() {
     }
   });
   show(back("#/"), h("h2", {}, "Lengkapi & unggah"), media, name, caption,
-    draft.type !== "wishes" && voiceNote(), pub, priv, send);
+    draft.type !== "wishes" && voiceNote(), send);
 }
 
 function sukses() {
