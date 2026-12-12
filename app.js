@@ -512,3 +512,44 @@ document.addEventListener("pointerdown", e => {
     setTimeout(() => g.remove(), 1000);
   }
 });
+
+/* ---------- Gelembung menu yang bisa digeser ---------- */
+function pasangGelembung(menu) {
+  const item = [...menu.children];
+  const bulat = document.createElement("span");
+  bulat.className = "gelembung-menu";
+  menu.append(bulat);
+  let pilih = 3, geser = false; // 3 = tombol kotak (Posts)
+  const lebar = () => (menu.clientWidth - 12) / item.length;
+  const taruh = x => bulat.style.translate = x + "px";
+  const diam = () => taruh(pilih * lebar());
+  const posisi = e => Math.max(0, Math.min(e.clientX - menu.getBoundingClientRect().left - 6 - lebar() / 2, lebar() * (item.length - 1)));
+  menu.addEventListener("pointerdown", e => {
+    e.stopPropagation(); // tanpa riak air di menu ini
+    geser = true; menu.setPointerCapture(e.pointerId);
+    bulat.classList.add("tarik"); taruh(posisi(e));
+  });
+  menu.addEventListener("pointermove", e => geser && taruh(posisi(e)));
+  menu.addEventListener("pointerup", e => {
+    if (!geser) return;
+    geser = false; bulat.classList.remove("tarik");
+    const i = Math.round(posisi(e) / lebar());
+    if (i !== 0 && i !== 2) pilih = i; // Beranda dan + tidak menetap
+    diam(); item[i].click();
+  });
+  menu.addEventListener("pointercancel", () => { geser = false; bulat.classList.remove("tarik"); diam(); });
+  // klik asli dari jari diabaikan, sudah ditangani saat jari diangkat
+  menu.addEventListener("click", e => { if (e.isTrusted && e.detail) { e.preventDefault(); e.stopPropagation(); } }, true);
+  // ikut pindah bila tab di atas yang ditekan
+  menu.parentElement.querySelector(".ig-tab")?.addEventListener("click", e => {
+    const t = e.target.closest("button");
+    if (t) { pilih = [3, 1, 4][[...t.parentElement.children].indexOf(t)]; diam(); }
+  });
+  diam();
+}
+const cekMenu = () => {
+  const menu = document.querySelector(".ig-bawah");
+  if (menu && !menu.querySelector(".gelembung-menu")) pasangGelembung(menu);
+};
+new MutationObserver(cekMenu).observe(document.getElementById("app"), { childList: true });
+cekMenu();
