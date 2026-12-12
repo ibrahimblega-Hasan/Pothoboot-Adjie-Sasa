@@ -195,6 +195,15 @@ function fileFallback(accept, onFile) {
 }
 const camHelp = () => toast("Kamera tidak bisa dibuka. Izinkan akses, buka di Chrome/Safari, atau pilih dari HP.");
 
+// Animasi printer mencetak hasil foto
+function printer(cv) {
+  const status = h("span", {}, "Mencetak…");
+  cv.addEventListener("animationend", () => { status.textContent = "Selesai ✓"; status.parentElement.classList.add("jadi"); });
+  return h("div", { className: "cetak" },
+    h("div", { className: "printer" }, h("b"), status, h("u")),
+    h("div", { className: "keluar" }, cv));
+}
+  
 async function kameraFoto() {
   ukur(draft.frame);
   const jumlah = SLOTS.length, rasio = SLOTS[0][2] / SLOTS[0][3]; // bentuk kotak foto di bingkai
@@ -264,7 +273,7 @@ async function kameraFoto() {
     const cv = h("canvas", { width: W, height: H }), x = cv.getContext("2d");
     drawFrame(x, draft.frame);
     foto.forEach((c, i) => cover(x, c, c.width, c.height, i));
-    show(back("#/"), h("h2", {}, "Hasil fotomu"), h("div", { className: "stage strip" }, cv),
+    show(back("#/"), h("h2", {}, "Hasil fotomu"), printer(cv),
       h("div", { className: "hero" }, h("div", { className: "row" },
         btn("Ganti Foto", periksa, "ghost"),
         btn("Gunakan Foto Ini", () => cv.toBlob(b => { draft.media = b; detail(); }, "image/jpeg", .9)))));
