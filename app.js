@@ -47,14 +47,16 @@ function envelope() {
 }
 
 /* ---------- Bingkai foto (digambar sendiri di canvas) ---------- */
-const W = 900, H = 1600;
-const SLOTS = [[110, 290, 680, 510], [110, 850, 680, 510]];
+let W = 900, H = 1600;
+let SLOTS = [[110, 290, 680, 510], [110, 850, 680, 510]];
 const FRAMES = [
-  { id: "ombak", label: "Ombak", bg: "#1f4e86", fg: "#ffffff" },
-  { id: "kilau", label: "Kilau", bg: "#14355e", fg: "#bcd9f5" },
-  { id: "langit", label: "Langit", bg: "#d6e6f5", fg: "#14355e" }
+  { id: "ombak", label: "Ombak", bg: "#5f9573", fg: "#ffffff" },
+  { id: "kilau", label: "Kilau", bg: "#a9cdad", fg: "#1f4032" },
+  { id: "langit", label: "Langit", bg: "#e6f1e2", fg: "#2f5d43" }
 ];
 function drawFrame(x, f) {
+  ukur(f);
+  if (f.gambar) return f.gambar(x);
   x.fillStyle = f.bg; x.fillRect(0, 0, W, H);
   x.fillStyle = x.strokeStyle = f.fg; x.lineWidth = 4;
   x.strokeRect(36, 36, W - 72, H - 72);
@@ -74,6 +76,42 @@ function drawFrame(x, f) {
     x.fillStyle = "#c3d3e4"; x.fillRect(sx, sy, sw, sh);
   });
 }
+/* ---------- Bingkai strip 4 foto ---------- */
+const SLOT_DUA = [[110, 290, 680, 510], [110, 850, 680, 510]];
+let bingkai; // bingkai yang sedang digambar
+const muat = src => { const i = new Image(); i.src = src; return i; };
+const bungaAtas = muat("mawar-atas.png"), bungaBawah = muat("mawar-bawah.png");
+function ukur(f) { bingkai = f; W = f.w || 900; H = f.h || 1600; SLOTS = f.slots || SLOT_DUA; }
+
+FRAMES.unshift({
+  id: "strip", label: "Marun 4 Foto", w: 600, h: 1800,
+  slots: [0, 1, 2, 3].map(i => [30, 70 + i * 360, 540, 340]),
+  gambar(x) {
+    x.fillStyle = "#6c1f2d"; x.fillRect(0, 0, W, H);
+    x.fillStyle = "#ffffff12"; // tekstur kain
+    for (let y = 0; y < H; y += 8) for (let i = (y / 8) % 2 * 4; i < W; i += 8) x.fillRect(i, y, 3, 3);
+    x.fillStyle = "#c9a9a0"; this.slots.forEach(s => x.fillRect(...s));
+    x.textAlign = "center"; x.fillStyle = "#f6e7d3";
+    x.font = "500 22px Cinzel, serif"; x.fillText("WEDDING MEMORIES", W / 2, 46);
+    const [pria, wanita = ""] = C.nama.split("&").map(s => s.trim().toUpperCase());
+    x.font = "54px 'Pinyon Script', cursive"; x.fillText("The Wedding of", 180, 1570);
+    x.font = "500 58px Cinzel, serif"; x.fillText(pria, 180, 1645, 300); x.fillText("& " + wanita, 180, 1710, 300);
+    x.font = "500 24px Cinzel, serif"; x.fillText(C.tanggal || "♡", 180, 1760, 300);
+    this.slots.forEach((_, i) => this.hias(x, i));
+  },
+  // hiasan yang menimpa foto, digambar ulang setiap foto berubah
+  hias(x, i) {
+    const [sx, sy] = this.slots[i];
+    const inisial = C.nama.split("&").map(s => s.trim()[0]).join("");
+    x.textAlign = "left"; x.fillStyle = "#ffffff";
+    x.font = "500 40px Cinzel, serif"; x.fillText(inisial, sx + 16, sy + 46);
+    if (i === 0 && bungaAtas.complete && bungaAtas.naturalWidth) {
+      x.save(); x.translate(W, 0); x.scale(-1, 1); x.drawImage(bungaAtas, 0, 0, 190, 204); x.restore();
+    }
+    if (i === 3 && bungaBawah.complete && bungaBawah.naturalWidth) x.drawImage(bungaBawah, W - 290, H - 320, 290, 320);
+  }
+});
+
 function diamond(x, cx, cy, r) {
   x.beginPath(); x.moveTo(cx, cy - r); x.lineTo(cx + r, cy); x.lineTo(cx, cy + r); x.lineTo(cx - r, cy); x.fill();
 }
@@ -85,12 +123,14 @@ function cover(x, src, sw, sh, slot, mirror) {
   if (mirror) { x.translate(2 * rx + rw, 0); x.scale(-1, 1); }
   x.drawImage(src, rx + (rw - sw * s) / 2, ry + (rh - sh * s) / 2, sw * s, sh * s);
   x.restore();
+  bingkai.hias?.(x, slot);
 }
 
 /* ---------- Halaman ---------- */
+// Gambar bunga untuk beranda
 ["#8e2f3c", "#fbf1da", "#ffffff"].forEach((warna, i) => {
   const kelopak = [0, 72, 144, 216, 288].map(a => `<ellipse cy='-10' rx='7' ry='9' transform='rotate(${a})'/>`).join("");
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 40 40'><g fill='${warna}' stroke='#8fae8b' stroke-width='.8'>${kelopak}</g><circle r='4.5' fill='#e0bd6e'/></svg>`;
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 40 40'><g fill='${warna}' stroke='#b8934a' stroke-width='.8'>${kelopak}</g><circle r='4.5' fill='#e0bd6e'/></svg>`;
   document.documentElement.style.setProperty("--b" + (i + 1), `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
 });
 function home() {
@@ -126,7 +166,9 @@ function pilih() {
 
 async function pilihBingkai() {
   await Promise.all(["110px 'Great Vibes'", "92px 'Pinyon Script'"].map(f => document.fonts.load(f))).catch(() => {});
+  await Promise.all([bungaAtas, bungaBawah].map(i => i.decode().catch(() => {})));
   const list = FRAMES.map(f => {
+    ukur(f);
     const cv = h("canvas", { width: W, height: H }), x = cv.getContext("2d");
     x.fillStyle = "#c9b8a6"; x.fillRect(0, 0, W, H); drawFrame(x, f);
     const b = h("button", { type: "button", "aria-pressed": String(f === draft.frame), onclick: () => {
@@ -154,18 +196,19 @@ function fileFallback(accept, onFile) {
 const camHelp = () => toast("Kamera tidak bisa dibuka. Izinkan akses, buka di Chrome/Safari, atau pilih dari HP.");
 
 async function kameraFoto() {
+  ukur(draft.frame);
   const cv = h("canvas", { width: W, height: H }), x = cv.getContext("2d");
   const v = h("video", { muted: true, playsInline: true });
   let slot = 0;
   drawFrame(x, draft.frame);
-  const title = h("h2", {}, "Foto 1 dari 2");
+  const title = h("h2", {}, "Foto 1 dari " + SLOTS.length);
   const render = () => {
     if (!cv.isConnected) return;
     if (slot < SLOTS.length && v.videoWidth) cover(x, v, v.videoWidth, v.videoHeight, slot, draft.facing === "user");
     requestAnimationFrame(render);
   };
   const next = () => {
-    if (++slot < SLOTS.length) return title.textContent = `Foto ${slot + 1} dari 2`;
+    if (++slot < SLOTS.length) return title.textContent = `Foto ${slot + 1} dari ${SLOTS.length}`;
     title.textContent = "Sudah pas?";
     controls.replaceChildren(h("div", { className: "row" },
       btn("Ulangi", kameraFoto, "ghost"),
@@ -257,7 +300,7 @@ function detail() {
     : draft.type === "video" ? h("video", { className: "media", controls: true, playsInline: true, src: URL.createObjectURL(draft.media) })
     : h("div", { className: "card" }, draft.message);
   const name = h("input", { maxLength: 60, placeholder: "Namamu (wajib)", autocomplete: "name", value: guest });
-  const caption = draft.type !== "wishes" && h("input", { maxLength: 500, placeholder: "Tulis ucapan & doa" });
+  const caption = draft.type !== "wishes" && h("input", { maxLength: 500, placeholder: "Tulis ucapan & doa (opsional)" });
   const send = btn("Unggah Momen", async () => {
     if (!name.value.trim()) return toast("Isi namamu dulu ya");
     if (recorder?.state === "recording") return toast("Selesaikan voice note dulu");
@@ -367,7 +410,7 @@ const ikon = nama => {
     pesawat: '<path d="M22 3 9.5 10M22 3l-7.5 18-5-11L2 6.5z"/>'
   }[nama] + "</svg>";
   return s;
-};  
+};
 
 // Pilihan foto atau video dari tombol +
 function tambah() {
@@ -386,6 +429,7 @@ function tambah() {
   document.body.append(d);
   d.showModal();
 }
+
 /* ---------- Galeri ala profil media sosial ---------- */
 async function profil() {
   const mine = run;
@@ -429,11 +473,11 @@ async function profil() {
     h("div", { className: "ig-tab" }, tabs),
     isi),
     h("nav", { className: "ig-bawah" },
-    h("a", { href: "#/", "aria-label": "Beranda" }, ikon("rumah")),
-    h("button", { type: "button", "aria-label": "Reels", onclick: () => pilihTab("reels") }, ikon("reels")),
-    h("button", { type: "button", "aria-label": "Buat momen", onclick: tambah }, ikon("tambah")),
-    h("button", { type: "button", "aria-label": "Posts", onclick: () => pilihTab("post") }, ikon("kotak")),
-    h("button", { type: "button", "aria-label": "Ucapan", onclick: () => pilihTab("wishes") }, ikon("pesawat"))));
+      h("a", { href: "#/", "aria-label": "Beranda" }, ikon("rumah")),
+      h("button", { type: "button", "aria-label": "Reels", onclick: () => pilihTab("reels") }, ikon("reels")),
+      h("button", { type: "button", "aria-label": "Buat momen", onclick: tambah }, ikon("tambah")),
+      h("button", { type: "button", "aria-label": "Posts", onclick: () => pilihTab("post") }, ikon("kotak")),
+      h("button", { type: "button", "aria-label": "Ucapan", onclick: () => pilihTab("wishes") }, ikon("pesawat"))));
   try {
     rows = await Store.list(false);
     if (mine !== run) return;
@@ -447,7 +491,7 @@ async function profil() {
       : [h("a", { href: "#/buat" }, h("i", {}, "+"), h("span", {}, "Tambah"))]));
     pilihTab(aktif);
   } catch (e) { console.error(e); isi.textContent = "Galeri gagal dimuat. Coba muat ulang."; }
-}  
+}
 
 /* ---------- Tombol Kembali ke halaman sebelumnya ---------- */
 let jejak = [];
@@ -479,7 +523,7 @@ profil = lacak("profil", profil);
 galeri = lacak("galeri", galeri);
 pengantin = lacak("pengantin", pengantin);
 qr = lacak("qr", qr);
-  
+
 const routes = { "": home, buat: pilih, feed: profil, buku: () => galeri("buku"),
   dinding: () => galeri("dinding"), pengantin, qr, mempelai: admin };
 function router() {
