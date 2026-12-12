@@ -89,3 +89,11 @@ dialog::backdrop{background:rgba(8,24,48,.8)}
 .open .a-kartu{transform:translateY(-78%) scale(1.06)}
 .pembuka.open .hint{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.amplop{animation:none}}
+
+/* === Tata letak beranda === */
+.beranda{display:flex;flex-direction:column;text-align:center;margin:0 -20px}
+.atas{font-size:.72rem;letter-spacing:5px;margin-top:8px}
+.foto{position:relative;margin-top:4px}
+.foto img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 5%;-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 62%,transparent);mask-image:linear-gradient(transparent,#000 18%,#000 62%,transparent)}
+.foto::after{content:"";position:absolute;inset:55% 0 0;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-mask-image:linear-gradient(transparent,#000 50%,transparent);mask-image:linear-gradient(transparent,#000 50%,transparent)}
+.bawah{position:relative;display:flex;flex-direction:column;gap:12px;padding:0 24px;margin-top:-64px}
