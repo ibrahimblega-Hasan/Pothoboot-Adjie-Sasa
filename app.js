@@ -389,3 +389,21 @@ document.addEventListener("pointerdown", e => {
     setTimeout(() => g.remove(), 1000);
   }
 });
+
+/* === Semua halaman pas satu layar === */
+html,body{background:#f6faf4}
+html:has(.beranda),body:has(.beranda){background:#e6efe2}
+#app{min-height:100vh;min-height:100dvh}
+.beranda{justify-content:space-evenly}
+/* pilih jenis kenangan */
+button.card{flex:1}
+#app:has(>button.card)>button.card{display:flex;flex-direction:column;justify-content:center;text-align:center}
+/* pilih bingkai dan tulis ucapan */
+.frames{flex:1;align-content:center}
+#app>textarea{flex:1;min-height:180px}
+/* kamera foto dan video */
+#app:has(.stage){height:100dvh}
+#app .stage,#app .stage.strip{flex:1;min-height:0;height:auto;width:100%;aspect-ratio:auto}
+.stage+.hero{flex:none}
+/* galeri */
+.fab{margin-top:auto}
