@@ -66,3 +66,26 @@ dialog::backdrop{background:rgba(8,24,48,.8)}
 .stage.strip{aspect-ratio:9/16;height:62dvh;max-width:100%;align-self:center;flex:none;background:none;border-radius:8px}
 .stage.strip canvas{object-fit:contain}
 .sampul{width:100%;aspect-ratio:1;object-fit:cover;object-position:50% 8%;border-radius:200px 200px 18px 18px;border:6px solid #fff;box-shadow:0 6px 20px #14355e33}
+
+/* === Amplop baru & font nama === */
+@font-face{font-family:"Great Vibes";src:url("https://cdn.jsdelivr.net/npm/@fontsource/great-vibes@5/files/great-vibes-latin-400-normal.woff2") format("woff2");font-display:swap}
+.couple{font-family:"Great Vibes",cursive;font-weight:400;font-size:3.8rem}
+.pembuka{background:radial-gradient(circle at 50% 35%,#fff,#dbe9f7 55%,#9fbfe2);overflow:hidden;gap:34px}
+.pembuka::before,.pembuka::after{content:"❀ ✦ ❀";position:absolute;color:#fff;font-size:2.2rem;letter-spacing:14px;text-shadow:0 2px 8px #1f4e8655}
+.pembuka::before{top:6%}.pembuka::after{bottom:6%}
+.amplop{position:relative;width:min(320px,86vw);aspect-ratio:3/2;margin-top:130px;border:0;background:none;cursor:pointer;perspective:1000px;filter:drop-shadow(0 18px 24px #14355e55);animation:float 2.8s ease-in-out infinite}
+.amplop>span{position:absolute;display:block}
+.a-belakang{inset:0;background:#163a66;border-radius:8px}
+.a-kartu{left:6%;right:6%;top:6%;height:88%;z-index:2;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#fffdf8;border:1px solid #c8a96a;outline:5px solid #fffdf8;box-shadow:inset 0 0 0 5px #fffdf8,inset 0 0 0 6px #c8a96a;border-radius:120px 120px 6px 6px;color:#14355e;transition:transform 1s cubic-bezier(.3,.8,.3,1) .7s}
+.a-kecil{font-size:.72rem;letter-spacing:4px;color:#9a7b3f}
+.a-nama{font:400 2.7rem/1.25 "Great Vibes",cursive;color:#1f4e86;white-space:nowrap}
+.a-depan{inset:0;z-index:3;border-radius:0 0 8px 8px;background:#2a629f;clip-path:polygon(0 0,50% 55%,100% 0,100% 100%,0 100%)}
+.a-depan::after{content:"";position:absolute;inset:0;background:linear-gradient(#4a86c4,#2f6aa8);clip-path:polygon(0 100%,50% 46%,100% 100%)}
+.a-tutup{left:0;right:0;top:0;height:60%;z-index:4;background:linear-gradient(#5b96d1,#3573b3);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .7s,z-index 0s .35s}
+.a-segel{left:calc(50% - 32px);top:calc(60% - 36px);width:64px;height:64px;z-index:5;display:flex!important;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f3dca4,#b8934a);border:3px double #fff6dc;color:#4d3a14;font:400 1.25rem "Great Vibes",cursive;box-shadow:0 3px 8px #0005;transition:opacity .3s,transform .3s}
+.open .amplop{animation:none}
+.open .a-segel{opacity:0;transform:scale(1.5)}
+.open .a-tutup{transform:rotateX(180deg);z-index:1}
+.open .a-kartu{transform:translateY(-78%) scale(1.06)}
+.pembuka.open .hint{visibility:hidden}
+@media (prefers-reduced-motion:reduce){.amplop{animation:none}}
