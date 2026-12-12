@@ -273,3 +273,46 @@ button.card{flex:1}
 /* === Lembar pilihan foto/video === */
 dialog.lembar{margin:auto auto 0;width:min(480px,100vw);max-width:100vw;border-radius:24px 24px 0 0;text-align:center;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
 dialog::backdrop{background:#2a4a38b3}
+
+/* === Tema krem, marun & mawar === */
+:root{--bg:#faf5ea;--panel:#f3ebdb;--cream:#fffaf0;--m:#7a2634;--md:#264432;--soft:#f3ebdb}
+html,body,html:has(.beranda),body:has(.beranda){background:#f8f2e6}
+.btn,.beranda .btn{background:linear-gradient(180deg,#8d3442,#6c1f2d);color:#fff8ee;border:1.5px solid #c8a467;box-shadow:inset 0 1px 1px #ffffff40,0 8px 18px #6c1f2d33}
+.btn.ghost,.beranda .btn.ghost{background:#fffaf0d9;color:#264432;border:1.5px solid #d9bd85;box-shadow:inset 0 1px 1px #fff,0 6px 14px #8a70381f}
+#app:has(.beranda){background:radial-gradient(circle at 50% 45%,#fffdf8,#faf5ea 55%,#f4ecdc)}
+.beranda .atas{color:#9a7b3f}
+.nama{color:#264432}
+.nama em{color:#b8934a}
+.bawah p{color:#264432}
+.bawah p.kotak{background:#fffaf0b3;border:1.5px solid #e3cda0;box-shadow:0 6px 18px #8a70381a}
+.bawah p.fitur{color:#264432}
+.beranda~p{color:#264432}
+
+/* mawar di halaman depan */
+#app:has(.beranda)::before,#app:has(.beranda)::after,.bunga::before{display:none}
+.beranda::before,.beranda::after,.bunga::after{content:"";position:absolute;height:auto;background-size:contain;background-repeat:no-repeat;opacity:1;rotate:none;animation:none;-webkit-mask-image:none;mask-image:none;pointer-events:none}
+.beranda::before{top:0;right:0;left:auto;bottom:auto;width:min(58%,270px);aspect-ratio:292/314;background-image:url("mawar-atas.png");transform:scaleX(-1)}
+.beranda::after{bottom:0;left:0;right:auto;top:auto;width:min(52%,240px);aspect-ratio:340/375;background-image:url("mawar-bawah.png");background-position:bottom;transform:scaleX(-1)}
+.bunga::after{bottom:0;right:0;left:auto;top:auto;width:min(52%,240px);aspect-ratio:340/375;background-image:url("mawar-bawah.png");background-position:bottom;transform:none}
+
+/* halaman amplop */
+.pembuka{background:url("mawar-atas.png") top left/min(58vw,270px) no-repeat,url("mawar-bawah.png") bottom right/min(62vw,290px) no-repeat,radial-gradient(circle at 50% 45%,#fffdf8,#f8f2e6 60%,#f1e8d6)}
+.pembuka::before,.pembuka::after{content:"——  ❀  ✦  ❀  ——";white-space:pre;color:#b8934a;text-shadow:none;font-size:1.1rem;letter-spacing:3px}
+.pembuka::before{top:21%}.pembuka::after{bottom:13%}
+.pembuka .hint{color:#264432;font-style:italic;font-size:1.2rem}
+.amplop{filter:drop-shadow(0 16px 22px #5a4a2a40)}
+.a-belakang{background:#8ea586}
+.a-depan{background:#a9bea0}
+.a-depan::after{background:linear-gradient(#bccdb2,#afc2a5)}
+.a-tutup{background:linear-gradient(#b7c9ad,#9bb193)}
+.a-nama,.a-kartu{color:#264432}
+
+/* galeri & kotak pilihan */
+.ig-sorot{background:linear-gradient(135deg,#7a2634,#9c4452)}
+.ig-sorot+.ig-sorot{background:linear-gradient(135deg,#5f7a58,#8ea586)}
+.ig-avatar{color:#7a2634;border-color:#c8a467}
+.ig-cerita img,.ig-cerita i{border-color:#7a2634}
+.gelombang{background:radial-gradient(circle,transparent 55%,#f4e3c033 70%,#ffffff59);box-shadow:0 0 6px #8a703840,inset 0 0 6px #ffffffb3}
+dialog.lembar{background:linear-gradient(160deg,#fffaf0c7,#f1e6cf99)}
+dialog.lembar::before{background:#8ea58626}
+dialog::backdrop,dialog.lembar::backdrop{background:#3a2a2066}
