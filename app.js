@@ -68,9 +68,9 @@ function drawFrame(x, f) {
   x.font = "110px 'Great Vibes', cursive";
   x.fillText(C.nama, W / 2, 240, W - 140);
   x.font = "92px 'Pinyon Script', cursive";
-  x.fillText("Bahagia Selamanya", W / 2, 1462);
+  x.fillText("Bahagia Selamanya", W / 2, H - 138);
   x.font = "500 28px Cinzel, serif";
-  x.fillText(C.tanggal || "♡", W / 2, 1522, W - 140);
+  x.fillText(C.tanggal || "♡", W / 2, H - 78, W - 140);
   SLOTS.forEach(([sx, sy, sw, sh]) => {
     x.fillStyle = "#ffffff"; x.fillRect(sx - 18, sy - 18, sw + 36, sh + 36);
     x.fillStyle = "#c3d3e4"; x.fillRect(sx, sy, sw, sh);
@@ -81,34 +81,55 @@ const SLOT_DUA = [[110, 290, 680, 510], [110, 850, 680, 510]];
 let bingkai; // bingkai yang sedang digambar
 const muat = src => { const i = new Image(); i.src = src; return i; };
 const bungaAtas = muat("mawar-atas.png"), bungaBawah = muat("mawar-bawah.png");
-function ukur(f) { bingkai = f; W = f.w || 900; H = f.h || 1600; SLOTS = f.slots || SLOT_DUA; }
+const tegak = () => draft?.arah !== "lanskap";
+const UKURAN_DUA = {
+  potret: { w: 900, h: 1900, slots: [[210, 290, 480, 640], [210, 970, 480, 640]] },
+  lanskap: { w: 900, h: 1600, slots: SLOT_DUA }
+};
+function ukur(f) {
+  bingkai = f;
+  const u = (f.ukuran || UKURAN_DUA)[tegak() ? "potret" : "lanskap"];
+  W = u.w; H = u.h; SLOTS = u.slots;
+}
 
 FRAMES.unshift({
-  id: "strip", label: "Marun 4 Foto", w: 600, h: 1800,
-  slots: [0, 1, 2, 3].map(i => [30, 70 + i * 360, 540, 340]),
+  id: "strip", label: "Marun 4 Foto",
+  ukuran: {
+    potret: { w: 900, h: 1500, slots: [0, 1, 2, 3].map(i => [30 + (i % 2) * 435, 70 + Math.floor(i / 2) * 570, 405, 540]) },
+    lanskap: { w: 600, h: 2040, slots: [0, 1, 2, 3].map(i => [30, 70 + i * 425, 540, 405]) }
+  },
   gambar(x) {
     x.fillStyle = "#6c1f2d"; x.fillRect(0, 0, W, H);
     x.fillStyle = "#ffffff12"; // tekstur kain
     for (let y = 0; y < H; y += 8) for (let i = (y / 8) % 2 * 4; i < W; i += 8) x.fillRect(i, y, 3, 3);
-    x.fillStyle = "#c9a9a0"; this.slots.forEach(s => x.fillRect(...s));
+    x.fillStyle = "#c9a9a0"; SLOTS.forEach(s => x.fillRect(...s));
     x.textAlign = "center"; x.fillStyle = "#f6e7d3";
     x.font = "500 22px Cinzel, serif"; x.fillText("WEDDING MEMORIES", W / 2, 46);
     const [pria, wanita = ""] = C.nama.split("&").map(s => s.trim().toUpperCase());
-    x.font = "54px 'Pinyon Script', cursive"; x.fillText("The Wedding of", 180, 1570);
-    x.font = "500 58px Cinzel, serif"; x.fillText(pria, 180, 1645, 300); x.fillText("& " + wanita, 180, 1710, 300);
-    x.font = "500 24px Cinzel, serif"; x.fillText(C.tanggal || "♡", 180, 1760, 300);
-    this.slots.forEach((_, i) => this.hias(x, i));
-  },
-  // hiasan yang menimpa foto, digambar ulang setiap foto berubah
-  hias(x, i) {
-    const [sx, sy] = this.slots[i];
+    const tx = W * .3;
+    x.font = "54px 'Pinyon Script', cursive"; x.fillText("The Wedding of", tx, H - 230);
+    x.font = "500 58px Cinzel, serif"; x.fillText(pria, tx, H - 155, W / 2); x.fillText("& " + wanita, tx, H - 90, W / 2);
+    x.font = "500 24px Cinzel, serif"; x.fillText(C.tanggal || "♡", tx, H - 40, W / 2);
     const inisial = C.nama.split("&").map(s => s.trim()[0]).join("");
-    x.textAlign = "left"; x.fillStyle = "#ffffff";
-    x.font = "500 40px Cinzel, serif"; x.fillText(inisial, sx + 16, sy + 46);
-    if (i === 0 && bungaAtas.complete && bungaAtas.naturalWidth) {
+    x.textAlign = "left"; x.fillStyle = "#ffffff"; x.font = "500 40px Cinzel, serif";
+    SLOTS.forEach(([sx, sy]) => x.fillText(inisial, sx + 16, sy + 46));
+    this.bunga(x);
+  },
+  bunga(x) {
+    if (bungaAtas.complete && bungaAtas.naturalWidth) {
       x.save(); x.translate(W, 0); x.scale(-1, 1); x.drawImage(bungaAtas, 0, 0, 190, 204); x.restore();
     }
-    if (i === 3 && bungaBawah.complete && bungaBawah.naturalWidth) x.drawImage(bungaBawah, W - 290, H - 320, 290, 320);
+    if (bungaBawah.complete && bungaBawah.naturalWidth) x.drawImage(bungaBawah, W - 290, H - 320, 290, 320);
+  },
+  // inisial dan bunga digambar ulang di atas foto yang baru dipasang
+  hias(x, i) {
+    const [sx, sy, sw, sh] = SLOTS[i];
+    const inisial = C.nama.split("&").map(s => s.trim()[0]).join("");
+    x.textAlign = "left"; x.fillStyle = "#ffffff"; x.font = "500 40px Cinzel, serif";
+    x.fillText(inisial, sx + 16, sy + 46);
+    x.save(); x.beginPath(); x.rect(sx, sy, sw, sh); x.clip();
+    this.bunga(x);
+    x.restore();
   }
 });
 
@@ -177,7 +198,10 @@ async function pilihBingkai() {
     } }, cv, f.label);
     return b;
   });
-  show(back("#/"), h("h2", {}, "Pilih bingkai"), h("div", { className: "frames" }, list), btn("Lanjut", kameraFoto));
+  const arah = [["potret", "▯ Potret"], ["lanskap", "▭ Lanskap"]].map(([id, label]) =>
+    h("button", { type: "button", "aria-pressed": String(tegak() === (id === "potret")), onclick: () => { draft.arah = id; pilihBingkai(); } }, label));
+  show(back("#/"), h("h2", {}, "Pilih bingkai"), h("div", { className: "arah" }, arah),
+    h("div", { className: "frames" }, list), btn("Lanjut", kameraFoto));
 }
 
 async function openCamera(audio) {
@@ -203,7 +227,7 @@ function printer(cv) {
     h("div", { className: "printer" }, h("b"), status, h("u")),
     h("div", { className: "keluar" }, cv));
 }
-  
+
 async function kameraFoto() {
   ukur(draft.frame);
   const jumlah = SLOTS.length, rasio = SLOTS[0][2] / SLOTS[0][3]; // bentuk kotak foto di bingkai
@@ -211,19 +235,17 @@ async function kameraFoto() {
   let aktif = 0;
   const v = h("video", { muted: true, playsInline: true });
   const title = h("h2", {});
-  const tepi = (1 - 1 / rasio) * 50 + "%"; // bagian atas/bawah yang tidak masuk bingkai
-  const kotak = h("div", { className: "jepret" }, v,
-    h("i", { className: "potong atas-p", style: "height:" + tepi }),
-    h("i", { className: "potong bawah-p", style: "height:" + tepi }));
+  const kotak = h("div", { className: "jepret", style: "--r:" + rasio }, v);
   const kecil = (c, i, onclick) => h("button", { type: "button", "aria-label": "Foto " + (i + 1), onclick, style: "aspect-ratio:" + rasio },
     c ? h("img", { src: c.toDataURL("image/jpeg", .8), alt: "" }) : String(i + 1));
   const deret = h("div", { className: "deret" });
 
-  // potong bagian tengah jadi persegi
-  const persegi = (src, sw, sh, mirror) => {
-    const s = Math.min(sw, sh), c = h("canvas", { width: s, height: s }), x = c.getContext("2d");
-    if (mirror) { x.translate(s, 0); x.scale(-1, 1); }
-    x.drawImage(src, (sw - s) / 2, (sh - s) / 2, s, s, 0, 0, s, s);
+  // potong bagian tengah sesuai bentuk foto di bingkai
+  const potong = (src, sw, sh, mirror) => {
+    const lebar = Math.min(sw, sh * rasio), tinggi = lebar / rasio;
+    const c = h("canvas", { width: Math.round(lebar), height: Math.round(tinggi) }), x = c.getContext("2d");
+    if (mirror) { x.translate(c.width, 0); x.scale(-1, 1); }
+    x.drawImage(src, (sw - lebar) / 2, (sh - tinggi) / 2, lebar, tinggi, 0, 0, c.width, c.height);
     return c;
   };
   const simpan = c => {
@@ -231,11 +253,11 @@ async function kameraFoto() {
     const kosong = Array.from({ length: jumlah }, (_, i) => i).find(i => !foto[i]);
     kosong === undefined ? periksa() : potret(kosong);
   };
-  const shutter = btn("📸 Ambil Foto", () => v.videoWidth ? simpan(persegi(v, v.videoWidth, v.videoHeight, draft.facing === "user")) : toast("Kamera belum siap"));
+  const shutter = btn("📸 Ambil Foto", () => v.videoWidth ? simpan(potong(v, v.videoWidth, v.videoHeight, draft.facing === "user")) : toast("Kamera belum siap"));
   const fromFile = fileFallback("image/*", async file => {
     try {
       const img = await createImageBitmap(file);
-      simpan(persegi(img, img.width, img.height));
+      simpan(potong(img, img.width, img.height));
     } catch { toast("Format foto tidak didukung"); }
     fromFile[1].value = "";
   });
@@ -256,7 +278,10 @@ async function kameraFoto() {
     title.textContent = `Foto ${i + 1} dari ${jumlah}`;
     deret.replaceChildren(...Array.from({ length: jumlah }, (_, n) => kecil(foto[n], n, () => potret(n))));
     deret.children[i].classList.add("on");
-    if (perluNyala) { show(back("#/"), title, kotak, deret, controls); nyalakan(); }
+    if (perluNyala) {
+      const petunjuk = h("p", { className: "miring" }, tegak() ? "Pegang HP tegak" : "Miringkan HP-mu ↻ (aktifkan rotasi layar)");
+      show(back("#/"), title, petunjuk, kotak, deret, controls); nyalakan();
+    }
   }
   // 2. cek semua foto, ketuk untuk mengulang satu
   function periksa() {
