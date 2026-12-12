@@ -188,3 +188,11 @@ body{background:#cfe4cb}
 .nama{color:#2f5d43;text-shadow:0 2px 12px #fff}
 .nama em{color:#b8934a}
 .bawah p{color:#2f5d43}
+
+/* === Bingkai bunga mawar === */
+#app:has(.beranda){background:radial-gradient(circle at 50% 45%,#ffffff 0,#fbfdfa 45%,#e6efe2)}
+.beranda::before,.beranda::after,.bunga::before,.bunga::after{content:"";position:absolute;background:url("bunga.png") center/contain no-repeat;pointer-events:none;animation:none;rotate:none}
+.beranda::before{top:-6px;right:-6px;left:auto;width:min(64%,290px);height:auto;aspect-ratio:1}
+.beranda::after{bottom:-8px;left:-8px;right:auto;top:auto;width:min(48%,220px);height:auto;aspect-ratio:1;transform:scaleY(-1) scaleX(-1)}
+.bunga::after{bottom:-8px;right:-8px;width:min(48%,220px);aspect-ratio:1;transform:scaleY(-1)}
+.bunga::before{top:24%;left:-25%;width:65%;aspect-ratio:1;opacity:.18;transform:scaleX(-1) rotate(35deg)}
