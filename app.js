@@ -359,7 +359,69 @@ async function qr() {
   } catch (e) { box.textContent = e.message; }
 }
 
-const routes = { "": home, buat: pilih, feed: () => galeri("feed"), buku: () => galeri("buku"),
+/* ---------- Galeri ala profil media sosial ---------- */
+async function profil() {
+  const mine = run;
+  let rows = [], aktif = "post";
+  const inisial = C.nama.split("&").map(s => s.trim()[0]).join("&");
+  const angka = label => { const b = h("b", {}, "0"); return { b, el: h("div", {}, b, h("span", {}, label)) }; };
+  const post = angka("posts"), reel = angka("reels"), wish = angka("wishes");
+  const isi = h("div", {}, "Memuat…"), cerita = h("div", { className: "ig-cerita" });
+  const jenis = { post: r => r.type === "photo", reels: r => r.type === "video", wishes: r => r.message };
+  const tabs = [["post", "▦ POSTS"], ["reels", "▶ REELS"], ["wishes", "💬 WISHES"]].map(([id, label]) =>
+    h("button", { type: "button", onclick: () => pilihTab(id) }, label));
+  function pilihTab(id) {
+    aktif = id;
+    tabs.forEach((t, i) => t.className = ["post", "reels", "wishes"][i] === id ? "on" : "");
+    const data = rows.filter(jenis[id]);
+    isi.className = id === "wishes" ? "ig-wishes" : "ig-grid";
+    isi.replaceChildren(...(!data.length ? [h("p", { className: "ig-kosong" }, "Belum ada kiriman. Jadilah yang pertama!")]
+      : data.map(r => id === "wishes" ? h("button", { type: "button", className: "card", onclick: () => full(r) }, h("strong", {}, r.guest_name), h("p", {}, r.message))
+        : h("button", { type: "button", "aria-label": "Kiriman " + r.guest_name, onclick: () => full(r) },
+          id === "post" ? h("img", { src: r.mediaUrl, alt: "", loading: "lazy" })
+            : h("video", { src: r.mediaUrl + "#t=0.1", muted: true, playsInline: true, preload: "metadata" })))));
+  }
+  const bagikan = async () => {
+    const url = location.href.split("#")[0];
+    try {
+      if (navigator.share) await navigator.share({ title: C.nama, url });
+      else { await navigator.clipboard.writeText(url); toast("Link disalin"); }
+    } catch {}
+  };
+  const sorot = (href, kecil, judul, ket) => h("a", { href, className: "ig-sorot" }, h("small", {}, kecil), h("strong", {}, judul), h("span", {}, ket));
+  show(h("div", { className: "ig" },
+    h("div", { className: "ig-atas" }, back("#/"), h("strong", {}, C.nama), h("span", {})),
+    h("div", { className: "ig-kepala" }, h("div", { className: "ig-avatar" }, inisial), post.el, reel.el, wish.el),
+    h("p", {}, h("b", {}, C.nama), h("br"), "Terima kasih sudah hadir. Yuk abadikan momen bersama kami!",
+      C.tanggal && h("br"), C.tanggal),
+    h("button", { type: "button", className: "ig-bagikan", onclick: bagikan }, "⇪ Bagikan profil"),
+    h("div", { className: "ig-dua" },
+      sorot("#/buku", "BUKU TAMU", "Wedding Book", "Kumpulan ucapan dan doa"),
+      sorot("#/dinding", "DINDING FOTO", "Memory Wall", "Foto dan video dari tamu")),
+    h("p", { className: "ig-judul" }, "Cerita tamu"), cerita,
+    h("div", { className: "ig-tab" }, tabs),
+    isi),
+    h("nav", { className: "ig-bawah" },
+      h("a", { href: "#/", "aria-label": "Beranda" }, "🏠"),
+      h("button", { type: "button", "aria-label": "Posts", onclick: () => pilihTab("post") }, "▦"),
+      h("a", { href: "#/buat", className: "kamera", "aria-label": "Buat momen" }, "📷"),
+      h("button", { type: "button", "aria-label": "Reels", onclick: () => pilihTab("reels") }, "🎬"),
+      h("button", { type: "button", "aria-label": "Wishes", onclick: () => pilihTab("wishes") }, "💬")));
+  try {
+    rows = await Store.list(false);
+    if (mine !== run) return;
+    post.b.textContent = rows.filter(jenis.post).length;
+    reel.b.textContent = rows.filter(jenis.reels).length;
+    wish.b.textContent = rows.filter(jenis.wishes).length;
+    const tamu = [...new Map(rows.slice().reverse().map(r => [r.guest_name, r])).values()].reverse().slice(0, 12);
+    cerita.replaceChildren(...(tamu.length ? tamu.map(r => h("button", { type: "button", onclick: () => full(r) },
+      r.type === "photo" ? h("img", { src: r.mediaUrl, alt: "" }) : h("i", {}, r.guest_name[0].toUpperCase()),
+      h("span", {}, r.guest_name)))
+      : [h("a", { href: "#/buat" }, h("i", {}, "+"), h("span", {}, "Tambah"))]));
+    pilihTab(aktif);
+  } catch (e) { console.error(e); isi.textContent = "Galeri gagal dimuat. Coba muat ulang."; }
+}  
+const routes = { "": home, buat: pilih, feed: profil, buku: () => galeri("buku"),
   dinding: () => galeri("dinding"), pengantin, qr, mempelai: admin };
 function router() {
   stopAll();
