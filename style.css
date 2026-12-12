@@ -316,3 +316,15 @@ html,body,html:has(.beranda),body:has(.beranda){background:#f8f2e6}
 dialog.lembar{background:linear-gradient(160deg,#fffaf0c7,#f1e6cf99)}
 dialog.lembar::before{background:#8ea58626}
 dialog::backdrop,dialog.lembar::backdrop{background:#3a2a2066}
+
+/* === Lipatan amplop & segel lebih jelas === */
+.a-depan{clip-path:none;background:url("amplop-depan.svg") center/100% 100% no-repeat}
+.a-depan::after{content:none}
+.a-tutup{height:64%;clip-path:none;background:url("amplop-tutup.svg") center/100% 100% no-repeat}
+.a-segel{width:86px;height:86px;left:calc(50% - 43px);top:calc(60% - 48px);font-size:1.55rem;color:#4a3410;border:5px solid #c9a35a;background:radial-gradient(circle at 35% 30%,#fbeac0,#e2c37e 60%,#c29c52);box-shadow:inset 0 0 0 2px #fdf0cc,inset 0 3px 8px #8a682c80,0 6px 12px #3a4a2a80}
+
+/* === Menu bawah transparan === */
+.ig-bawah{background:linear-gradient(180deg,#ffffff59,#ffffff26);border:1px solid #ffffffe6;box-shadow:inset 0 1px 2px #fff,inset 0 -6px 14px #ffffff59,0 8px 24px #3a2a2030;-webkit-backdrop-filter:blur(9px) saturate(1.8);backdrop-filter:blur(9px) saturate(1.8)}
+.ig-bawah a,.ig-bawah button,.ig .ig-bawah button{color:#264432}
+.gelembung-menu{background:#2644321f}
+.gelembung-menu.tarik{background:linear-gradient(160deg,#ffffffa6,#ffffff1a 50%,#f4e3c04d);border:1px solid #fff;box-shadow:inset 0 0 14px #fff,0 4px 14px #3a2a2040}
