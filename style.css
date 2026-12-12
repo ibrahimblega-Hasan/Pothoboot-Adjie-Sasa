@@ -262,3 +262,10 @@ button.card{flex:1}
 /* Memory Wall bergaya polaroid */
 #app:has(.tabs a.on[href="#/dinding"]) .grid .card{background:#fff;border-radius:4px;padding:8px 8px 14px;box-shadow:0 6px 14px #2a4a3826;rotate:-1.5deg}
 #app:has(.tabs a.on[href="#/dinding"]) .grid .card:nth-child(even){rotate:1.5deg}
+
+/* === Ikon menu ala IG === */
+.ikon{display:block;width:26px;height:26px;margin:auto}
+.ikon svg{width:100%;height:100%;display:block}
+.ig-bawah a,.ig-bawah button{flex:1;padding:8px 0}
+.ig .ig-tab button{opacity:.4}
+.ig .ig-tab button.on{opacity:1}
