@@ -115,8 +115,50 @@ dialog::backdrop{background:rgba(8,24,48,.8)}
 .btn.ghost{background:linear-gradient(180deg,#ffffffd9,#ffffff66);color:#1f4e86;-webkit-backdrop-filter:blur(12px) saturate(1.8);backdrop-filter:blur(12px) saturate(1.8);box-shadow:inset 0 1px 1px #fff,inset 0 -3px 8px #1f4e8622,0 8px 18px #1f4e8626}
 .btn:active{transform:scale(.96)}
 
+/* === Beranda bunga (tanpa foto) === */
+#app:has(.beranda){background:radial-gradient(circle at 50% 42%,#fff 0,#eef6fd 30%,#cfe2f5 65%,#a8c8ea);padding:20px 24px 0}
+.beranda{justify-content:center;margin:0;gap:14px}
+.beranda>:not(.bunga){position:relative;z-index:1}
+.beranda .atas{color:#9a7b3f;margin:0}
+.nama{display:flex;flex-direction:column;align-items:center;font-family:"Great Vibes",cursive;color:#1f4e86;text-shadow:0 2px 12px #fff}
+.nama span{font-size:clamp(3.4rem,11vh,5.6rem);line-height:1.15}
+.nama em{font-style:normal;font-size:2.4rem;line-height:1;color:#b8934a}
+.garis{display:flex;align-items:center;justify-content:center;gap:12px;color:#b8934a}
+.garis::before,.garis::after{content:"";width:70px;height:1px;background:linear-gradient(90deg,transparent,#b8934a,transparent)}
+.beranda .bawah{margin:0;padding:0}
+.beranda::before,.beranda::after{content:"";position:absolute;width:230px;height:230px;pointer-events:none;background:var(--b1) 20% 25%/120px no-repeat,var(--b2) 75% 12%/70px no-repeat,var(--b3) 8% 80%/80px no-repeat;animation:goyang 6s ease-in-out infinite alternate}
+.beranda::before{top:-50px;left:-55px}
+.beranda::after{bottom:-50px;right:-55px;rotate:180deg}
+.bunga{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.bunga i{position:absolute;top:-40px;width:var(--s);height:var(--s);background:var(--b1) center/contain no-repeat;animation:jatuh var(--d) linear var(--t) infinite}
+.bunga i:nth-child(3n){background-image:var(--b2)}
+@keyframes jatuh{0%{transform:translate(0,0) rotate(0);opacity:0}10%{opacity:.95}50%{transform:translate(28px,52dvh) rotate(180deg)}100%{transform:translate(-12px,108dvh) rotate(360deg);opacity:.3}}
+@keyframes goyang{to{transform:rotate(12deg) scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.bunga,.beranda::before,.beranda::after{animation:none}.bunga{display:none}}
+
 /* === Gelombang air === */
 .gelombang{position:fixed;width:90px;height:90px;margin:-45px;border-radius:50%;pointer-events:none;z-index:20;border:1px solid #ffffffcc;background:radial-gradient(circle,transparent 55%,#bfe0ff33 70%,#ffffff59);box-shadow:0 0 6px #1f4e8640,inset 0 0 6px #ffffffb3;-webkit-backdrop-filter:blur(1px) saturate(1.6);backdrop-filter:blur(1px) saturate(1.6);animation:gelombang .8s ease-out forwards}
 .gelombang+.gelombang{animation-delay:.15s;opacity:0}
 @keyframes gelombang{0%{transform:scale(.15);opacity:1}100%{transform:scale(2.6);opacity:0}}
 @media (prefers-reduced-motion:reduce){.gelombang{display:none}}
+
+/* === Beranda bunga (tanpa foto) === */
+#app:has(.beranda){background:radial-gradient(circle at 50% 42%,#fff 0,#eef6fd 30%,#cfe2f5 65%,#a8c8ea);padding:20px 24px 0}
+.beranda{justify-content:center;margin:0;gap:14px}
+.beranda>:not(.bunga){position:relative;z-index:1}
+.beranda .atas{color:#9a7b3f;margin:0}
+.nama{display:flex;flex-direction:column;align-items:center;font-family:"Great Vibes",cursive;color:#1f4e86;text-shadow:0 2px 12px #fff}
+.nama span{font-size:clamp(3.4rem,11vh,5.6rem);line-height:1.15}
+.nama em{font-style:normal;font-size:2.4rem;line-height:1;color:#b8934a}
+.garis{display:flex;align-items:center;justify-content:center;gap:12px;color:#b8934a}
+.garis::before,.garis::after{content:"";width:70px;height:1px;background:linear-gradient(90deg,transparent,#b8934a,transparent)}
+.beranda .bawah{margin:0;padding:0}
+.beranda::before,.beranda::after{content:"";position:absolute;width:230px;height:230px;pointer-events:none;background:var(--b1) 20% 25%/120px no-repeat,var(--b2) 75% 12%/70px no-repeat,var(--b3) 8% 80%/80px no-repeat;animation:goyang 6s ease-in-out infinite alternate}
+.beranda::before{top:-50px;left:-55px}
+.beranda::after{bottom:-50px;right:-55px;rotate:180deg}
+.bunga{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.bunga i{position:absolute;top:-40px;width:var(--s);height:var(--s);background:var(--b1) center/contain no-repeat;animation:jatuh var(--d) linear var(--t) infinite}
+.bunga i:nth-child(3n){background-image:var(--b2)}
+@keyframes jatuh{0%{transform:translate(0,0) rotate(0);opacity:0}10%{opacity:.95}50%{transform:translate(28px,52dvh) rotate(180deg)}100%{transform:translate(-12px,108dvh) rotate(360deg);opacity:.3}}
+@keyframes goyang{to{transform:rotate(12deg) scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.bunga,.beranda::before,.beranda::after{animation:none}.bunga{display:none}}
