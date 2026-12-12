@@ -12,7 +12,7 @@ function h(tag, props = {}, ...kids) {
 }
 const btn = (label, onclick, cls = "") => h("button", { className: "btn " + cls, type: "button", onclick }, label);
 const link = (label, href, cls = "") => h("a", { className: "btn " + cls, href }, label);
-const back = to => h("a", { className: "back", href: to }, "‹ Kembali");
+const back = to => h("a", { className: "back", href: to, onclick: e => { e.preventDefault(); e.stopPropagation(); kembali(); } }, "‹ Kembali");
 const show = (...nodes) => { app.replaceChildren(...nodes.flat().filter(Boolean)); scrollTo(0, 0); };
 function toast(msg) {
   const t = document.getElementById("toast");
@@ -450,6 +450,38 @@ async function profil() {
     pilihTab(aktif);
   } catch (e) { console.error(e); isi.textContent = "Galeri gagal dimuat. Coba muat ulang."; }
 }  
+
+/* ---------- Tombol Kembali ke halaman sebelumnya ---------- */
+let jejak = [];
+function lacak(nama, fn) {
+  const baru = (...args) => {
+    const i = jejak.findIndex(j => j.nama === nama);
+    if (i >= 0) jejak.length = i;                      // sudah pernah dibuka: mundur ke situ
+    if (nama === "profil") jejak = jejak.filter(j => j.nama === "home"); // galeri selalu kembali ke depan
+    jejak.push({ nama, hash: location.hash, buka: () => baru(...args) });
+    return fn(...args);
+  };
+  return baru;
+}
+function kembali() {
+  jejak.pop();
+  const lalu = jejak.pop();
+  stopAll();
+  history.replaceState(null, "", (lalu && lalu.hash) || "#/");
+  lalu ? lalu.buka() : home();
+}
+home = lacak("home", home);
+pilih = lacak("pilih", pilih);
+pilihBingkai = lacak("bingkai", pilihBingkai);
+kameraFoto = lacak("foto", kameraFoto);
+kameraVideo = lacak("video", kameraVideo);
+tulis = lacak("tulis", tulis);
+detail = lacak("detail", detail);
+profil = lacak("profil", profil);
+galeri = lacak("galeri", galeri);
+pengantin = lacak("pengantin", pengantin);
+qr = lacak("qr", qr);
+  
 const routes = { "": home, buat: pilih, feed: profil, buku: () => galeri("buku"),
   dinding: () => galeri("dinding"), pengantin, qr, mempelai: admin };
 function router() {
