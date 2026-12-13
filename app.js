@@ -175,6 +175,62 @@ FRAMES.splice(1, 0, {
   }
 });
 
+/* ---------- Bingkai perangko 3 foto ---------- */
+document.fonts.add(new FontFace("Dancing Script", "url(fonts/dancing-script-latin-700-normal.woff2)", { weight: "700" }));
+FRAMES.splice(2, 0, {
+  id: "perangko", label: "Perangko",
+  ukuran: {
+    potret: { w: 660, h: 2760, slots: [0, 1, 2].map(i => [90, 340 + i * 720, 480, 640]) },
+    lanskap: { w: 600, h: 1960, slots: [0, 1, 2].map(i => [60, 340 + i * 460, 480, 360]) }
+  },
+  gambar(x) {
+    const latar = "#6c1f2d", krem = "#fbf6ea";
+    x.fillStyle = latar; x.fillRect(0, 0, W, H);
+    // garis miring tepi amplop di atas dan bawah
+    for (const y of [0, H - 26]) for (let i = 0; i < W; i += 60) {
+      x.fillStyle = (i / 60) % 2 ? "#d9b878" : krem;
+      x.beginPath(); x.moveTo(i + 14, y); x.lineTo(i + 58, y); x.lineTo(i + 44, y + 26); x.lineTo(i, y + 26); x.fill();
+    }
+    x.textAlign = "center"; x.fillStyle = krem;
+    x.font = "500 30px Cinzel, serif"; x.fillText("THE WEDDING OF", W / 2, 110);
+    x.font = "700 100px 'Dancing Script', cursive"; x.fillText(C.nama, W / 2, 228, W - 80);
+    x.font = "700 56px 'Dancing Script', cursive"; x.fillText("dikirim dengan cinta", W / 2, H - 140, W - 80);
+    x.font = "500 26px Cinzel, serif"; x.fillText(C.tanggal || "♡", W / 2, H - 75, W - 80);
+    // tepi bergerigi seperti perangko
+    SLOTS.forEach(([sx, sy, sw, sh]) => {
+      const L = sx - 28, T = sy - 28, lebar = sw + 56, tinggi = sh + 56;
+      x.fillStyle = krem; x.fillRect(L, T, lebar, tinggi);
+      x.fillStyle = latar;
+      const titik = (px, py) => { x.beginPath(); x.arc(px, py, 10, 0, 2 * Math.PI); x.fill(); };
+      const nx = Math.round(lebar / 32), ny = Math.round(tinggi / 32);
+      for (let i = 0; i <= nx; i++) { titik(L + i * lebar / nx, T); titik(L + i * lebar / nx, T + tinggi); }
+      for (let i = 1; i < ny; i++) { titik(L, T + i * tinggi / ny); titik(L + lebar, T + i * tinggi / ny); }
+      x.fillStyle = "#e6cfcb"; x.fillRect(sx, sy, sw, sh);
+    });
+    this.cap(x);
+  },
+  // cap pos bundar
+  cap(x) {
+    [[0, 1], [2, 0]].forEach(([n, kanan]) => {
+      const [sx, sy, sw, sh] = SLOTS[n];
+      const cx = kanan ? sx + sw - 30 : sx + 30, cy = kanan ? sy + 25 : sy + sh - 25;
+      x.save();
+      x.translate(cx, cy); x.rotate(-.25);
+      x.fillStyle = "#fbf6ea"; x.beginPath(); x.arc(0, 0, 72, 0, 2 * Math.PI); x.fill();
+      x.strokeStyle = x.fillStyle = "#6c1f2d"; x.lineWidth = 4;
+      for (const r of [68, 52]) { x.beginPath(); x.arc(0, 0, r, 0, 2 * Math.PI); x.stroke(); }
+      x.textAlign = "center"; x.font = "500 22px Cinzel, serif";
+      x.fillText("BAHAGIA", 0, -4); x.fillText("♡ ♡ ♡", 0, 24);
+      x.restore();
+    });
+  },
+  hias(x, i) {
+    x.save(); x.beginPath(); x.rect(...SLOTS[i]); x.clip();
+    this.cap(x);
+    x.restore();
+  }
+});
+
 function diamond(x, cx, cy, r) {
   x.beginPath(); x.moveTo(cx, cy - r); x.lineTo(cx + r, cy); x.lineTo(cx, cy + r); x.lineTo(cx - r, cy); x.fill();
 }
@@ -229,12 +285,12 @@ function pilih() {
 }
 
 async function pilihBingkai() {
-  await Promise.all(["110px 'Great Vibes'", "92px 'Pinyon Script'", "500 32px Cinzel"].map(f => document.fonts.load(f))).catch(() => {});
-  await Promise.all([bungaAtas, bungaBawah].map(i => i.decode().catch(() => {})));
+  await Promise.all(["110px 'Great Vibes'", "92px 'Pinyon Script'", "500 32px Cinzel", "700 100px 'Dancing Script'"].map(f => document.fonts.load(f))).catch(() => {});
+  await Promise.all([bungaAtas, bungaBawah, ...stikerLucu].map(i => i.decode().catch(() => {})));
   const list = FRAMES.map(f => {
     ukur(f);
     const cv = h("canvas", { width: W, height: H }), x = cv.getContext("2d");
-    x.fillStyle = "#c9b8a6"; x.fillRect(0, 0, W, H); drawFrame(x, f);
+    x.fillStyle = "#c9b8a6"; x.fillRect(0, 0, W, H); drawFrame(x, f); f.stiker?.(x, 0);
     const b = h("button", { type: "button", "aria-pressed": String(f === draft.frame), onclick: () => {
       draft.frame = f;
       list.forEach(o => o.setAttribute("aria-pressed", String(o === b)));
@@ -262,13 +318,56 @@ function fileFallback(accept, onFile) {
 }
 const camHelp = () => toast("Kamera tidak bisa dibuka. Izinkan akses, buka di Chrome/Safari, atau pilih dari HP.");
 
+/* ---------- Animasi lucu di layar cetak ---------- */
+const svgLucu = isi => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'>${isi}</svg>`);
+const muka = "<g fill='#3a2320'><circle cx='15' cy='18' r='2'/><circle cx='25' cy='18' r='2'/></g><path d='M16 23q4 4 8 0' fill='none' stroke='#3a2320' stroke-width='1.8' stroke-linecap='round'/><g fill='#ff7d8f' opacity='.6'><circle cx='11' cy='22' r='2.4'/><circle cx='29' cy='22' r='2.4'/></g>";
+const gambarLucu = [
+  svgLucu("<path d='M20 37C-6 21 4 2 20 11 36 2 46 21 20 37Z' fill='#ffa8b6'/>" + muka), // hati
+  svgLucu([0, 72, 144, 216, 288].map(a => `<circle cx='20' cy='8' r='8' fill='#fff' stroke='#e8c9a0' transform='rotate(${a} 20 20)'/>`).join("") + "<circle cx='20' cy='20' r='12' fill='#ffd966'/>" + muka), // bunga
+  svgLucu("<circle cx='20' cy='20' r='17' fill='#b9dcb9'/>" + muka) // gelembung senyum
+];
+function hiasanLucu() {
+  return h("div", { className: "lucu", "aria-hidden": "true" }, Array.from({ length: 10 }, (_, i) => {
+    const im = h("img", { src: gambarLucu[i % 3], alt: "" });
+    const sisi = i % 2 ? "right" : "left"; // di pinggir, tidak menutupi foto
+    im.style.cssText = `${sisi}:${2 + (i * 7) % 14}%;top:${14 + Math.floor(i / 2) * 14 + (i % 2) * 6}%;width:${30 + (i * 11) % 22}px;animation-delay:${(i * .23).toFixed(2)}s,${(i * .23 + .5).toFixed(2)}s`;
+    return im;
+  }));
+}
+document.head.append(h("style", {}, `
+.lucu{position:fixed;inset:0;max-width:480px;margin:auto;pointer-events:none;z-index:3}
+.lucu img{position:absolute;animation:muncul .5s cubic-bezier(.3,1.8,.5,1) both,goyang-lucu 1.6s ease-in-out infinite alternate}
+@keyframes muncul{from{scale:0}to{scale:1}}
+@keyframes goyang-lucu{from{translate:0 -7px;rotate:-12deg}to{translate:0 7px;rotate:12deg}}
+@media (prefers-reduced-motion:reduce){.lucu img{animation:none}}
+`));
+
+// Stiker lucu yang menempel di bingkai Perangko, bergoyang di layar
+const stikerLucu = gambarLucu.map(muat);
+FRAMES.find(f => f.id === "perangko").stiker = (x, t) => {
+  const [a, b, c] = SLOTS;
+  const tempat = [ // x, y, gambar, ukuran
+    [a[0], a[1] + a[3], 0, 130], [b[0] + b[2], b[1], 1, 140], [c[0] + c[2], c[1] + c[3], 2, 120],
+    [b[0] - 5, b[1] + b[3] * .5, 2, 80], [c[0], c[1] + 10, 1, 100], [W - 75, H - 240, 0, 90], [65, 110, 1, 80]
+  ];
+  tempat.forEach(([px, py, g, u], i) => {
+    const gbr = stikerLucu[g];
+    if (!gbr.complete || !gbr.naturalWidth) return;
+    const goyang = Math.sin(t / 260 + i * 1.7), denyut = 1 + .08 * Math.sin(t / 200 + i);
+    x.save();
+    x.translate(px, py + goyang * 9); x.rotate(goyang * .22); x.scale(denyut, denyut);
+    x.drawImage(gbr, -u / 2, -u / 2, u, u);
+    x.restore();
+  });
+};
+
 // Animasi printer mencetak hasil foto
 function printer(cv) {
   const status = h("span", {}, "Mencetak…");
   cv.addEventListener("animationend", () => { status.textContent = "Selesai ✓"; status.parentElement.classList.add("jadi"); });
   return h("div", { className: "cetak" },
     h("div", { className: "printer" }, h("b"), status, h("u")),
-    h("div", { className: "keluar" }, cv));
+    h("div", { className: "keluar" }, cv), hiasanLucu());
 }
 
 async function kameraFoto() {
@@ -342,6 +441,14 @@ async function kameraFoto() {
     const cv = h("canvas", { width: W, height: H }), x = cv.getContext("2d");
     drawFrame(x, draft.frame);
     foto.forEach((c, i) => cover(x, c, c.width, c.height, i));
+    const f = draft.frame;
+    if (f.stiker) {
+      const dasar = h("canvas", { width: W, height: H });
+      dasar.getContext("2d").drawImage(cv, 0, 0);
+      const gerak = t => { x.drawImage(dasar, 0, 0); ukur(f); f.stiker(x, t); if (cv.isConnected) requestAnimationFrame(gerak); };
+      f.stiker(x, 0);
+      requestAnimationFrame(gerak);
+    }
     show(back("#/"), h("h2", {}, "Hasil fotomu"), printer(cv),
       h("div", { className: "hero" }, h("div", { className: "row" },
         btn("Ganti Foto", periksa, "ghost"),
