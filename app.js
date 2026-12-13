@@ -298,6 +298,26 @@ FRAMES.splice(1, 0, {
 });
 
 /* ---------- Bingkai mawar marun 2 foto ---------- */
+// latar karpet merah: serat halus ditambah kilau cahaya
+function karpetMerah(x, W, H) {
+  x.fillStyle = "#6e1216"; x.fillRect(0, 0, W, H);
+  const serat = h("canvas", { width: 256, height: 256 }), s = serat.getContext("2d");
+  const d = s.createImageData(256, 256);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const terang = Math.random() < .5;
+    d.data[i] = terang ? 255 : 20; d.data[i + 1] = terang ? 110 : 0; d.data[i + 2] = terang ? 100 : 0;
+    d.data[i + 3] = Math.random() * 75;
+  }
+  s.putImageData(d, 0, 0);
+  x.fillStyle = x.createPattern(serat, "repeat"); x.fillRect(0, 0, W, H);
+  // kilau miring
+  const k = x.createLinearGradient(0, 0, W, H * .75);
+  [[0, "#0004"], [.22, "#ff5a5a40"], [.4, "#0000"], [.62, "#ff6e6433"], [.8, "#0000"], [1, "#0005"]].forEach(([p, w]) => k.addColorStop(p, w));
+  x.fillStyle = k; x.fillRect(0, 0, W, H);
+  const t = x.createRadialGradient(W / 2, H * .42, 0, W / 2, H * .42, H * .65);
+  t.addColorStop(0, "#ff4a4a30"); t.addColorStop(.6, "#0000"); t.addColorStop(1, "#1a000070");
+  x.fillStyle = t; x.fillRect(0, 0, W, H);
+}
 FRAMES.splice(1, 0, {
   id: "mawar2", label: "Mawar Marun", lengkung: true,
   ukuran: {
@@ -306,7 +326,7 @@ FRAMES.splice(1, 0, {
   },
   gambar(x) {
     const marun = "#5c1512", krem = "#fdefd2", dasar = SLOTS[1][1] + SLOTS[1][3];
-    x.fillStyle = marun; x.fillRect(0, 0, W, H);
+    karpetMerah(x, W, H);
     x.strokeStyle = "#d9b878"; x.lineWidth = 2; x.strokeRect(22, 22, W - 44, H - 44);
     this.emas(x);
     x.textAlign = "center"; x.fillStyle = krem;
