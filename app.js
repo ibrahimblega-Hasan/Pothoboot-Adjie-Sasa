@@ -667,27 +667,118 @@ function tulis() {
     btn("Lanjut", () => { draft.message = t.value.trim(); draft.message ? detail() : toast("Ucapannya masih kosong"); }));
 }
 
+/* ---------- Voice note ala chat ---------- */
+document.head.append(h("style", {}, `
+.vn{display:flex;flex-direction:column;gap:10px}
+.vn-pil{display:flex;align-items:center;gap:12px;padding:12px 18px;border-radius:999px;background:#2b2326;color:#fff;box-shadow:inset 0 1px 1px #ffffff40,0 8px 20px #0003}
+.vn-pil b{font:600 1.05rem sans-serif;font-variant-numeric:tabular-nums;min-width:40px}
+.vn-pil canvas{flex:1;min-width:0;height:36px}
+.vn-aksi{display:flex;justify-content:space-between;align-items:center;padding:0 6px}
+.vn button{flex:none;width:52px;height:52px;padding:0;border:1px solid #ffffff40;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;background:#4a4044}
+.vn button svg{width:26px;height:26px}
+.vn .vn-hapus{background:#5a2a34;color:#ff5a6e}
+.vn .vn-oke{background:#25d366;color:#10210f}
+.vn .vn-putar{width:36px;height:36px;background:none;border:0}
+.vn-pil .vn-hapus{width:38px;height:38px}
+`));
+function ikonSuara(nama) {
+  const s = h("span", { "aria-hidden": "true", style: "display:contents" });
+  s.innerHTML = '<svg viewBox="0 0 24 24">' + {
+    hapus: '<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',
+    jeda: '<path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>',
+    putar: '<path fill="currentColor" d="M7 4v16l13-8z"/>',
+    rekam: '<circle fill="#ff5a6e" cx="12" cy="12" r="7"/>',
+    kirim: '<path fill="currentColor" d="M3 4l19 8-19 8 3-7 8-1-8-1z"/>'
+  }[nama] + "</svg>";
+  return s;
+}
+// garis-garis gelombang suara; bagian yang sudah diputar berwarna hijau
+function garisSuara(cv, data, maju = 0) {
+  const x = cv.getContext("2d"), n = cv.width / 10;
+  x.clearRect(0, 0, cv.width, cv.height);
+  data.slice(-n).forEach((v, i, a) => {
+    const t = Math.max(6, v * cv.height);
+    x.fillStyle = i / a.length < maju ? "#25d366" : "#d7d2d4";
+    x.fillRect(i * 10 + 2, (cv.height - t) / 2, 5, t);
+  });
+}
+const menit = d => Math.floor(d / 60) + ":" + String(Math.floor(d % 60)).padStart(2, "0");
+let audioCtx;
 function voiceNote() {
-  const player = h("audio", { controls: true, hidden: true });
-  const b = btn("🎙️ Rekam Voice Note (opsional)", async () => {
-    if (recorder?.state === "recording") return recorder.stop();
+  const wadah = h("div", { className: "vn" });
+  const tombol = (nama, label, onclick, kelas = "") => h("button", { type: "button", className: kelas, "aria-label": label, onclick }, ikonSuara(nama));
+  const kanvas = () => h("canvas", { width: 480, height: 72 });
+  const awal = () => {
+    draft.audio = null;
+    wadah.replaceChildren(btn("🎙️ Rekam Voice Note (opsional)", mulai, "ghost"));
+  };
+  async function mulai() {
     try {
       stopAll();
+      audioCtx?.close();
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = Ctx ? new Ctx() : null; // dibuat saat tombol ditekan (wajib di iPhone)
       const mine = run, s = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (mine !== run) return s.getTracks().forEach(t => t.stop());
       stream = s;
-      record(s, ["audio/mp4", "audio/webm"], C.maksSuaraDetik,
-        sec => b.textContent = `⏹ Selesai (${sec} dtk)`,
-        blob => {
-          draft.audio = blob; stopAll();
-          player.src = URL.createObjectURL(blob); player.hidden = false;
-          b.textContent = "🎙️ Rekam ulang";
-        });
+      let analis, sampel;
+      if (audioCtx) {
+        analis = audioCtx.createAnalyser(); analis.fftSize = 512;
+        audioCtx.createMediaStreamSource(s).connect(analis);
+        audioCtx.resume();
+        sampel = new Uint8Array(analis.fftSize);
+      }
+      const chunks = [], type = mime(["audio/mp4", "audio/webm"]), level = [];
+      const r = recorder = new MediaRecorder(s, type ? { mimeType: type } : {});
+      let detik = 0;
+      const waktu = h("b", {}, "0:00"), cv = kanvas();
+      r.ondataavailable = e => e.data.size && chunks.push(e.data);
+      r.onstop = () => {
+        const blob = new Blob(chunks, { type: r.mimeType || chunks[0]?.type });
+        stopAll(); audioCtx?.close(); audioCtx = null;
+        selesai(blob, level, detik);
+      };
+      const jeda = tombol("jeda", "Jeda", () => {
+        const lanjut = r.state === "paused";
+        lanjut ? r.resume() : r.pause();
+        jeda.replaceChildren(ikonSuara(lanjut ? "jeda" : "rekam"));
+        jeda.setAttribute("aria-label", lanjut ? "Jeda" : "Lanjut rekam");
+      });
+      wadah.replaceChildren(h("div", { className: "vn-pil" }, waktu, cv), h("div", { className: "vn-aksi" },
+        tombol("hapus", "Hapus rekaman", () => { r.onstop = null; stopAll(); audioCtx?.close(); audioCtx = null; awal(); }, "vn-hapus"),
+        jeda, tombol("kirim", "Selesai", () => r.stop(), "vn-oke")));
+      r.start();
+      timer = setInterval(() => {
+        if (r.state !== "recording") return;
+        detik += .1;
+        let keras = .1;
+        if (analis) {
+          analis.getByteTimeDomainData(sampel);
+          keras = Math.min(1, Math.sqrt(sampel.reduce((a, v) => a + ((v - 128) / 128) ** 2, 0) / sampel.length) * 4);
+        }
+        level.push(keras); garisSuara(cv, level); waktu.textContent = menit(detik);
+        if (detik >= C.maksSuaraDetik) r.stop();
+      }, 100);
     } catch { toast("Mikrofon tidak bisa dibuka. Izinkan aksesnya di browser."); }
-  }, "ghost");
-  return [b, player];
+  }
+  function selesai(blob, level, detik) {
+    draft.audio = blob;
+    const suara = h("audio", { src: URL.createObjectURL(blob) }), cv = kanvas(), waktu = h("b", {}, menit(detik));
+    // ringkas seluruh rekaman jadi 48 garis
+    const ringkas = Array.from({ length: 48 }, (_, i) => level[Math.floor(i * level.length / 48)] || .1);
+    const putar = tombol("putar", "Putar", () => suara.paused ? suara.play() : suara.pause(), "vn-putar");
+    const ganti = nama => putar.replaceChildren(ikonSuara(nama));
+    suara.onplay = () => ganti("jeda");
+    suara.onpause = () => ganti("putar");
+    suara.ontimeupdate = () => garisSuara(cv, ringkas, suara.currentTime / detik);
+    suara.onended = () => { suara.currentTime = 0; garisSuara(cv, ringkas); };
+    wadah.replaceChildren(h("div", { className: "vn-pil" }, putar, cv, waktu,
+      tombol("hapus", "Hapus rekaman", () => { suara.pause(); awal(); }, "vn-hapus")));
+    garisSuara(cv, ringkas);
+  }
+  awal();
+  return [wadah];
 }
-
 function detail() {
   stopAll();
   draft.audio = null;
@@ -698,7 +789,7 @@ function detail() {
   const caption = draft.type !== "wishes" && h("input", { maxLength: 500, placeholder: "Tulis ucapan & doa (opsional)" });
   const send = btn("Unggah Momen", async () => {
     if (!name.value.trim()) return toast("Isi namamu dulu ya");
-    if (recorder?.state === "recording") return toast("Selesaikan voice note dulu");
+    if (recorder && recorder.state !== "inactive") return toast("Selesaikan voice note dulu");
     send.disabled = true; send.textContent = "Mengunggah…";
     try {
       await Store.save({
