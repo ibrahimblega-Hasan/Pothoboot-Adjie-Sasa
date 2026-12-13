@@ -795,13 +795,18 @@ function gambarVideo(x, v, mirror) {
 }
 
 document.head.append(h("style", {}, `
-@media (orientation:landscape) and (max-height:560px){
-  #app:has(.rekam){max-width:none;height:100dvh;min-height:0;padding:10px 16px;display:grid;grid-template-columns:minmax(0,1fr) 230px;grid-template-rows:repeat(7,auto) 1fr;align-content:start;gap:6px 14px}
-  #app:has(.rekam)>*{grid-column:2;margin:0}
-  #app:has(.rekam)>.rekam{grid-column:1;grid-row:1/-1;height:calc(100dvh - 20px);min-height:0}
-  #app:has(.rekam) h2{font-size:1.1rem;text-align:center}
-  #app:has(.rekam) .btn{padding:8px}
-}`));
+.bidik.polos::after{display:none}
+.bidik canvas{width:100%;height:100%;display:block}
+.kam .kam-pilih{grid-area:deret;display:flex;justify-content:center;gap:6px;padding-top:8px}
+.kam .kam-pilih button{padding:6px 14px;border:0;border-radius:999px;background:none;color:#fff;font:600 .8rem sans-serif;letter-spacing:1px;cursor:pointer}
+.kam .kam-pilih button[aria-pressed=true]{background:#ffffff1f;color:#ffd60a}
+.kam button:disabled{opacity:.35}
+.kam-atas p.merekam{display:inline-block;padding:2px 10px;border-radius:6px;background:#ff3b30;color:#fff;font-weight:600}
+.kam button.cekrek.video{position:relative;background:#ff3b30}
+.kam button.cekrek.video.merekam{background:#000}
+.cekrek.video.merekam::after{content:"";position:absolute;inset:20px;border-radius:7px;background:#ff3b30}
+@media (orientation:landscape) and (max-height:560px){.kam .kam-pilih{flex-direction:column;align-items:center;padding:0 0 10px}}
+`));
 
 async function kameraVideo() {
   await Promise.all(["96px 'Pinyon Script'", "500 34px Cinzel"].map(f => document.fonts.load(f))).catch(() => {});
@@ -810,39 +815,50 @@ async function kameraVideo() {
   const [W, H] = lanskap ? [1280, 720] : [720, 1280];
   buatUkiran(W, H);
   const v = h("video", { muted: true, playsInline: true });
-  const cv = h("canvas", { width: W, height: H, style: "object-fit:contain" }), x = cv.getContext("2d");
+  const cv = h("canvas", { width: W, height: H }), x = cv.getContext("2d");
   const bisaBingkai = !!cv.captureStream;
-  const badge = h("span", { className: "badge", style: "position:static;align-self:center" }, `maks ${C.maksVideoDetik} dtk`);
+  const badge = h("p", {}, `maks ${C.maksVideoDetik} dtk`);
   const done = blob => { draft.media = blob; stopAll(); detail(); };
   const arah = [["potret", "▯ Potret"], ["lanskap", "▭ Lanskap"]].map(([id, label]) =>
     h("button", { type: "button", "aria-pressed": String(lanskap === (id === "lanskap")), onclick: () => { draft.arahVideo = id; stopAll(); kameraVideo(); } }, label));
-  const rec = btn("⏺ Mulai Rekam", () => {
+  const rec = h("button", { type: "button", className: "cekrek video", "aria-label": "Mulai rekam", onclick: () => {
     if (recorder?.state === "recording") return recorder.stop();
     if (!stream || !v.videoWidth) return toast("Kamera belum siap");
-    rec.textContent = "⏹ Selesai";
-    arah.forEach(t => t.disabled = true); // ukuran tidak boleh berubah saat merekam
+    rec.classList.add("merekam"); rec.setAttribute("aria-label", "Selesai rekam"); badge.className = "merekam";
+    [...arah, putar, fromFile[0]].forEach(t => t.disabled = true); // ukuran & kamera tidak boleh berubah saat merekam
     // yang direkam adalah canvas (video + bingkai) ditambah suara mikrofon
     const rekaman = bisaBingkai ? new MediaStream([...cv.captureStream(30).getVideoTracks(), ...stream.getAudioTracks()]) : stream;
     record(rekaman, ["video/mp4", "video/webm;codecs=vp8,opus", "video/webm"], C.maksVideoDetik,
       s => badge.textContent = `● ${s} / ${C.maksVideoDetik} dtk`, done, { videoBitsPerSecond: 1800000 });
-  });
+  } });
   const fromFile = fileFallback("video/*", f => {
     if (f.size > 25e6 || !/mp4|webm|quicktime/.test(f.type)) return toast("Pilih video MP4/MOV/WebM maksimal 25 MB");
     done(f);
   });
-  const petunjuk = bisaBingkai && lanskap && h("p", { className: "miring" }, "Miringkan HP-mu ↻ (aktifkan rotasi layar)");
-  show(back("#/"), h("h2", {}, "Rekam ucapan"), bisaBingkai && h("div", { className: "arah" }, arah), petunjuk,
-    h("div", { className: "stage rekam", style: "background:none" }, cv), badge, rec, fromFile);
+  const galeriHp = fromFile[0];
+  galeriHp.className = "bulat"; galeriHp.setAttribute("aria-label", "Pilih dari HP");
+  galeriHp.replaceChildren(svgKamera('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M4 18l5-5 4 4 3-3 4 4"/>'));
+  const nyalakan = async () => {
+    try {
+      const s = await openCamera(true);
+      if (s) { v.srcObject = s; await v.play(); }
+    } catch { if (cv.isConnected) camHelp(); }
+  };
+  const putar = h("button", { type: "button", className: "bulat", "aria-label": "Ganti kamera", onclick: () => { draft.facing = draft.facing === "user" ? "environment" : "user"; nyalakan(); } },
+    svgKamera('<path d="M20 11a8 8 0 0 0-14-4.5M4 13a8 8 0 0 0 14 4.5"/><path d="M6 2.5v4.2h4.2M18 21.5v-4.2h-4.2"/>'));
+  show(h("div", { className: "kam" },
+    h("div", { className: "kam-atas" }, back("#/"),
+      h("div", {}, h("h2", {}, "Rekam ucapan"), badge, lanskap && h("p", {}, "Miringkan HP-mu ↻")), h("span", {})),
+    h("div", { className: "kam-layar" }, h("div", { className: "bidik polos", style: "--r:" + W / H }, cv)),
+    bisaBingkai && h("div", { className: "kam-pilih" }, arah),
+    h("div", { className: "kam-bawah" }, galeriHp, rec, putar, fromFile[1])));
   const gambar = () => {
     if (!cv.isConnected) return;
     gambarVideo(x, v, draft.facing === "user");
     requestAnimationFrame(gambar);
   };
   gambar();
-  try {
-    const s = await openCamera(true);
-    if (s) { v.srcObject = s; await v.play(); }
-  } catch { if (cv.isConnected) camHelp(); }
+  await nyalakan();
 }
 
 function tulis() {
