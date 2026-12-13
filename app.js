@@ -92,8 +92,21 @@ function ukur(f) {
   W = u.w; H = u.h; SLOTS = u.slots;
 }
 
+// lubang foto dengan keempat pojok melengkung
+function lengkung(x, [sx, sy, sw, sh]) {
+  const r = sw * .09;
+  x.beginPath();
+  x.moveTo(sx + r, sy);
+  x.arcTo(sx + sw, sy, sx + sw, sy + sh, r);
+  x.arcTo(sx + sw, sy + sh, sx, sy + sh, r);
+  x.arcTo(sx, sy + sh, sx, sy, r);
+  x.arcTo(sx, sy, sx + sw, sy, r);
+  x.closePath();
+}
+function garisEmas(x, slot) { x.strokeStyle = "#d9b878"; x.lineWidth = 6; lengkung(x, slot); x.stroke(); }
+
 FRAMES.unshift({
-  id: "strip", label: "Marun 4 Foto",
+  id: "strip", label: "Marun 4 Foto", lengkung: true,
   ukuran: {
     potret: { w: 900, h: 1500, slots: [0, 1, 2, 3].map(i => [30 + (i % 2) * 435, 70 + Math.floor(i / 2) * 570, 405, 540]) },
     lanskap: { w: 600, h: 2040, slots: [0, 1, 2, 3].map(i => [30, 70 + i * 425, 540, 405]) }
@@ -102,7 +115,7 @@ FRAMES.unshift({
     x.fillStyle = "#6c1f2d"; x.fillRect(0, 0, W, H);
     x.fillStyle = "#ffffff12"; // tekstur kain
     for (let y = 0; y < H; y += 8) for (let i = (y / 8) % 2 * 4; i < W; i += 8) x.fillRect(i, y, 3, 3);
-    x.fillStyle = "#c9a9a0"; SLOTS.forEach(s => x.fillRect(...s));
+    SLOTS.forEach(s => { x.fillStyle = "#c9a9a0"; lengkung(x, s); x.fill(); garisEmas(x, s); });
     x.textAlign = "center"; x.fillStyle = "#f6e7d3";
     x.font = "500 22px Cinzel, serif"; x.fillText("WEDDING MEMORIES", W / 2, 46);
     const [pria, wanita = ""] = C.nama.split("&").map(s => s.trim().toUpperCase());
@@ -121,6 +134,7 @@ FRAMES.unshift({
   // bunga digambar ulang di atas foto yang baru dipasang
   hias(x, i) {
     const [sx, sy, sw, sh] = SLOTS[i];
+    garisEmas(x, SLOTS[i]);
     x.save(); x.beginPath(); x.rect(sx, sy, sw, sh); x.clip();
     this.bunga(x);
     x.restore();
@@ -134,7 +148,8 @@ function diamond(x, cx, cy, r) {
 function cover(x, src, sw, sh, slot, mirror) {
   const [rx, ry, rw, rh] = SLOTS[slot], s = Math.max(rw / sw, rh / sh);
   x.save();
-  x.beginPath(); x.rect(rx, ry, rw, rh); x.clip();
+  bingkai.lengkung ? lengkung(x, SLOTS[slot]) : (x.beginPath(), x.rect(rx, ry, rw, rh));
+  x.clip();
   if (mirror) { x.translate(2 * rx + rw, 0); x.scale(-1, 1); }
   x.drawImage(src, rx + (rw - sw * s) / 2, ry + (rh - sh * s) / 2, sw * s, sh * s);
   x.restore();
@@ -230,6 +245,7 @@ async function kameraFoto() {
   const v = h("video", { muted: true, playsInline: true });
   const title = h("h2", {});
   const kotak = h("div", { className: "jepret", style: "--r:" + rasio }, v);
+  if (draft.frame.lengkung) kotak.style.borderRadius = "9% / " + 9 * rasio + "%";
   const kecil = (c, i, onclick) => h("button", { type: "button", "aria-label": "Foto " + (i + 1), onclick, style: "aspect-ratio:" + rasio },
     c ? h("img", { src: c.toDataURL("image/jpeg", .8), alt: "" }) : String(i + 1));
   const deret = h("div", { className: "deret" });
