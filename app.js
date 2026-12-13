@@ -257,6 +257,29 @@ FRAMES.splice(1, 0, {
   hias(x, i) { garisStruk(x, SLOTS[i]); }
 });
 
+/* ---------- Bingkai 3726 (templat dari file bingkai-3726.jpg) ---------- */
+const gambarFilm = muat("bingkai-3726.jpg");
+const SLOT_FILM = [[136, 482, 808, 812]]; // kotak hijau di templat
+function hatiFilm(x) {
+  x.save();
+  x.translate(867, 550); x.fillStyle = "#ffffffcc";
+  x.beginPath(); x.moveTo(0, 26);
+  x.bezierCurveTo(-46, -10, -22, -40, 0, -14);
+  x.bezierCurveTo(22, -40, 46, -10, 0, 26);
+  x.fill(); x.restore();
+}
+FRAMES.splice(1, 0, {
+  id: "film", label: "3726",
+  ukuran: { potret: { w: 1080, h: 1920, slots: SLOT_FILM }, lanskap: { w: 1080, h: 1920, slots: SLOT_FILM } },
+  gambar(x) {
+    x.fillStyle = "#777777"; x.fillRect(0, 0, W, H);
+    if (gambarFilm.naturalWidth) x.drawImage(gambarFilm, 0, 0, W, H);
+    x.fillStyle = "#e6e6e6"; x.fillRect(...SLOTS[0]);
+    hatiFilm(x);
+  },
+  hias(x) { hatiFilm(x); }
+});
+
 function diamond(x, cx, cy, r) {
   x.beginPath(); x.moveTo(cx, cy - r); x.lineTo(cx + r, cy); x.lineTo(cx, cy + r); x.lineTo(cx - r, cy); x.fill();
 }
@@ -314,7 +337,7 @@ function pilih() {
 
 async function pilihBingkai() {
   await Promise.all(["110px 'Great Vibes'", "92px 'Pinyon Script'", "500 32px Cinzel", "700 100px 'Dancing Script'"].map(f => document.fonts.load(f))).catch(() => {});
-  await Promise.all([bungaAtas, bungaBawah, ...stikerLucu, gambarStruk].map(i => i.decode().catch(() => {})));
+  await Promise.all([bungaAtas, bungaBawah, ...stikerLucu, gambarStruk, gambarFilm].map(i => i.decode().catch(() => {})));
   const list = FRAMES.map(f => {
     ukur(f);
     const cv = h("canvas", { width: W, height: H }), x = cv.getContext("2d");
