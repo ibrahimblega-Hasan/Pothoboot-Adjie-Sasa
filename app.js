@@ -948,7 +948,7 @@ async function profil() {
   const sorot = (href, kecil, judul, ket) => h("a", { href, className: "ig-sorot" }, h("small", {}, kecil), h("strong", {}, judul), h("span", {}, ket));
   show(h("div", { className: "ig" },
     h("div", { className: "ig-atas" }, back("#/"), h("strong", {}, C.nama), h("span", {})),
-    h("div", { className: "ig-kepala" }, h("div", { className: "ig-avatar" }, inisial), post.el, reel.el, wish.el),
+    h("div", { className: "ig-kepala" }, h("div", { className: "ig-avatar" }, h("img", { src: "avatar.jpg", alt: "Foto " + C.nama, style: "width:100%;height:100%;border-radius:50%;object-fit:cover", onerror: e => e.target.replaceWith(inisial) })), post.el, reel.el, wish.el),
     h("p", {}, h("b", {}, C.nama), h("br"), "Terima kasih sudah hadir. Yuk abadikan momen bersama kami!",
       C.tanggal && h("br"), C.tanggal),
     h("button", { type: "button", className: "ig-bagikan", onclick: bagikan }, "⇪ Bagikan profil"),
