@@ -495,10 +495,7 @@ document.head.append(h("style", {}, `
 .geser-kartu{position:relative;flex:0 0 var(--l);scroll-snap-align:center;cursor:pointer;opacity:.45;transform:scale(.82);transition:transform .35s cubic-bezier(.22,.8,.24,1),opacity .35s}
 .geser-kartu.on{opacity:1;transform:none}
 .geser-kartu canvas{position:absolute;inset:0;margin:auto;max-width:calc(100% - 16px);max-height:calc(100% - 24px);border-radius:8px;box-shadow:0 10px 22px #3a2a2040}
-.geser-info{display:flex;align-items:center;justify-content:center;gap:12px}
 .geser-nama{margin:0;min-width:170px;text-align:center;font:600 1.05rem "Playfair Display",serif;color:#264432}
-.geser-panah{width:38px;height:38px;border-radius:50%;border:1px solid #c8a467;background:#ffffffb3;color:#7a2634;font-size:1.4rem;line-height:1;cursor:pointer}
-.geser-panah:disabled{opacity:.3}
 .geser-titik{display:flex;justify-content:center;gap:6px}
 .geser-titik i{width:7px;height:7px;border-radius:99px;background:#7a263440;transition:width .3s}
 .geser-titik i.on{width:20px;background:#7a2634}
@@ -522,12 +519,9 @@ async function pilihBingkai() {
     nama.textContent = FRAMES[i].label;
     kartu.forEach((k, n) => k.classList.toggle("on", n === i));
     [...titik.children].forEach((t, n) => t.classList.toggle("on", n === i));
-    mundur.disabled = i === 0; maju.disabled = i === FRAMES.length - 1;
   };
   const posisi = i => kartu[i].offsetLeft - (geser.clientWidth - kartu[i].clientWidth) / 2;
   const ke = i => geser.scrollTo({ left: posisi(Math.max(0, Math.min(i, FRAMES.length - 1))), behavior: "smooth" });
-  const panah = (teks, label, arahnya) => h("button", { type: "button", className: "geser-panah", "aria-label": label, onclick: () => ke(aktif + arahnya) }, teks);
-  const mundur = panah("‹", "Bingkai sebelumnya", -1), maju = panah("›", "Bingkai berikutnya", 1);
   geser.addEventListener("scroll", () => {
     const tengah = geser.scrollLeft + geser.clientWidth / 2;
     const jarak = kartu.map(k => Math.abs(k.offsetLeft + k.clientWidth / 2 - tengah));
@@ -537,7 +531,7 @@ async function pilihBingkai() {
   const arah = [["potret", "Potret"], ["lanskap", "Lanskap"]].map(([id, label]) =>
     h("button", { type: "button", "aria-pressed": String(tegak() === (id === "potret")), onclick: () => { draft.arah = id; pilihBingkai(); } }, label));
   show(back("#/"), h("h2", { className: "geser-judul" }, "Pilih Bingkai"), h("div", { className: "geser-arah" }, arah),
-    geser, h("div", { className: "geser-info" }, mundur, nama, maju), titik, btn("Pakai Bingkai Ini", kameraFoto));
+    geser, nama, titik, btn("Pakai Bingkai Ini", kameraFoto));
   geser.scrollLeft = posisi(aktif); tandai(aktif);
 }
 
