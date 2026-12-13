@@ -271,6 +271,32 @@ FRAMES.splice(1, 0, {
   }
 });
 
+/* ---------- Bingkai putih klasik 1 foto ---------- */
+FRAMES.splice(1, 0, {
+  id: "putih", label: "Putih Klasik",
+  ukuran: {
+    potret: { w: 1000, h: 1470, slots: [[125, 125, 750, 1000]] },
+    lanskap: { w: 1000, h: 1033, slots: [[125, 125, 750, 563]] }
+  },
+  gambar(x) {
+    const [, sy, , sh] = SLOTS[0], dasar = sy + sh;
+    const tulis = (t, px, py, font, spasi = 0, maks) => {
+      x.font = font; x.letterSpacing = spasi + "px"; x.fillText(t, px + spasi / 2, py, maks); x.letterSpacing = "0px";
+    };
+    x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
+    x.fillStyle = "#141414";
+    x.textAlign = "left"; tulis("Wedding Memories", 125, 92, "46px 'Pinyon Script', cursive");
+    x.textAlign = "right"; tulis("#" + C.nama.replace(/[^A-Za-z0-9]/g, "") + "Bahagia", 875, 90, "italic 500 24px 'Playfair Display', serif", 0, 380);
+    x.textAlign = "center";
+    tulis("The Wedding of", W / 2, dasar + 72, "400 40px 'Playfair Display', serif", 3);
+    tulis(C.nama.toUpperCase(), W / 2, dasar + 170, "500 66px Cinzel, serif", 12, 750);
+    tulis("29.12.2026", W / 2, dasar + 262, "400 36px 'Playfair Display', serif", 3, 700);
+    x.fillStyle = "#e9e7e4"; x.fillRect(...SLOTS[0]);
+    this.hias(x, 0);
+  },
+  hias(x, i) { x.strokeStyle = "#141414"; x.lineWidth = 6; x.strokeRect(...SLOTS[i]); }
+});
+
 // Gambar sumber dipotong agar memenuhi satu slot foto.
 function cover(x, src, sw, sh, slot, mirror) {
   const [rx, ry, rw, rh] = SLOTS[slot], s = Math.max(rw / sw, rh / sh);
