@@ -539,16 +539,6 @@ function daun(x, px, py, sudut, p) {
   x.fill(); x.restore();
 }
 const bulat = (x, px, py, r) => { x.beginPath(); x.arc(px, py, r, 0, 2 * Math.PI); x.fill(); };
-function ukiranBawahKiri(x) {
-  gores(x, [356, 1214, 322, 1196, 292, 1232, 236, 1232, 160, 1232, 66, 1218, 50, 1150,
-    42, 1112, 76, 1092, 96, 1108, 112, 1124, 98, 1146, 82, 1138, 72, 1132, 76, 1118, 87, 1121], 4.5);
-  gores(x, [318, 1224, 268, 1222, 232, 1256, 168, 1250, 130, 1246, 104, 1230, 112, 1214, 118, 1204, 132, 1210, 127, 1219], 2.2);
-  gores(x, [52, 1158, 26, 1120, 26, 1066, 54, 1032, 68, 1016, 86, 1028, 76, 1040, 70, 1047, 61, 1041, 65, 1035], 2.4);
-  gores(x, [70, 1188, 48, 1206, 36, 1228, 34, 1246], 1.6);
-  for (const [px, py, s] of [[262, 1236, 2.5], [240, 1243, .7], [214, 1248, 2.8], [190, 1251, .5]]) daun(x, px, py, s, 17);
-  daun(x, 37, 1080, -2.0, 20); daun(x, 40, 1098, -1.1, 18);
-  bulat(x, 290, 1231, 2.6); bulat(x, 140, 1196, 2.2); bulat(x, 120, 1184, 1.6);
-}
 function sudutAtasKiri(x) {
   gores(x, [34, 196, 30, 120, 34, 70, 60, 50, 84, 32, 130, 30, 206, 34], 2.8);
   gores(x, [42, 150, 46, 100, 74, 80, 88, 62, 100, 46, 82, 38, 72, 48, 65, 56, 74, 66, 82, 59], 2);
@@ -556,12 +546,26 @@ function sudutAtasKiri(x) {
   daun(x, 50, 108, -1.9, 16); daun(x, 110, 40, .25, 16); bulat(x, 36, 214, 2); bulat(x, 224, 36, 2);
 }
 const lapisUkiran = document.createElement("canvas");
+// mawar diwarnai emas supaya tampak seperti ukiran timbul
+function mawarEmas(img) {
+  const c = h("canvas", { width: img.naturalWidth, height: img.naturalHeight }), x = c.getContext("2d");
+  x.drawImage(img, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+  const warna = [[74, 48, 14], [156, 112, 44], [212, 172, 92], [255, 240, 196]]; // gelap ke terang
+  for (let i = 0; i < p.length; i += 4) {
+    const terang = (p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11) / 255;
+    const t = Math.min(2.999, Math.max(0, (terang - .08) * 1.25) * 3), n = t | 0;
+    for (let k = 0; k < 3; k++) p[i + k] = warna[n][k] + (warna[n + 1][k] - warna[n][k]) * (t - n);
+  }
+  x.putImageData(d, 0, 0);
+  return c;
+}
 function buatUkiran() {
   const c = lapisUkiran, x = c.getContext("2d");
   c.width = 720; c.height = 1280;
-  const bayang = x.createLinearGradient(0, 850, 0, 1280);
-  bayang.addColorStop(0, "#0000"); bayang.addColorStop(1, "#000b");
-  x.fillStyle = bayang; x.fillRect(0, 850, 720, 430);
+  const bayang = x.createLinearGradient(0, 820, 0, 1280);
+  bayang.addColorStop(0, "#0000"); bayang.addColorStop(1, "#000c");
+  x.fillStyle = bayang; x.fillRect(0, 820, 720, 460);
   const emas = x.createLinearGradient(0, 0, 720, 1280);
   emas.addColorStop(0, "#f6e6bb"); emas.addColorStop(.3, "#cda85f"); emas.addColorStop(.55, "#f8e9c0");
   emas.addColorStop(.8, "#c9a256"); emas.addColorStop(1, "#f1dca4");
@@ -570,17 +574,25 @@ function buatUkiran() {
   x.lineWidth = 1.2; x.strokeRect(18, 18, 684, 1244);
   const cermin = gambar => { gambar(x); x.save(); x.translate(720, 0); x.scale(-1, 1); gambar(x); x.restore(); };
   cermin(sudutAtasKiri);
-  cermin(ukiranBawahKiri);
-  // permata kecil di tengah
-  daun(x, 360, 1214, -Math.PI / 2, 26); daun(x, 360, 1214, Math.PI / 2, 14);
-  daun(x, 360, 1214, -2.35, 17); daun(x, 360, 1214, -.79, 17); bulat(x, 360, 1240, 2.6);
+  // sulur halus di bawah nama
+  cermin(x => {
+    gores(x, [356, 1222, 310, 1204, 270, 1244, 200, 1236, 160, 1231, 150, 1206, 172, 1200, 188, 1197, 194, 1214, 182, 1216], 3);
+    gores(x, [320, 1232, 280, 1256, 240, 1254, 205, 1242], 1.8);
+    daun(x, 268, 1240, 2.5, 18); daun(x, 236, 1244, .6, 18);
+  });
+  // rangkaian mawar emas di kedua pojok bawah
+  if (bungaBawah.naturalWidth) {
+    const mawar = mawarEmas(bungaBawah), w = 250, t = w * mawar.height / mawar.width;
+    cermin(x => { x.save(); x.translate(250, 0); x.scale(-1, 1); x.drawImage(mawar, 0, 1280 - t - 6, w, t); x.restore(); });
+  }
+  daun(x, 360, 1222, -Math.PI / 2, 24); daun(x, 360, 1222, -2.35, 16); daun(x, 360, 1222, -.79, 16); bulat(x, 360, 1236, 3);
   x.textAlign = "center"; x.fillStyle = "#f3dfae";
   x.letterSpacing = "8px";
-  x.font = "500 21px Cinzel, serif"; x.fillText("THE WEDDING OF", 364, 1068);
-  if (C.tanggal) { x.font = "500 18px Cinzel, serif"; x.fillText(C.tanggal, 364, 1188, 440); }
+  x.font = "500 21px Cinzel, serif"; x.fillText("THE WEDDING OF", 364, 1012);
+  if (C.tanggal) { x.font = "500 18px Cinzel, serif"; x.fillText(C.tanggal, 364, 1134, 440); }
   x.letterSpacing = "0px";
   x.fillStyle = "#fffaf0";
-  x.font = "88px 'Pinyon Script', cursive"; x.fillText(C.nama, 360, 1150, 500);
+  x.font = "88px 'Pinyon Script', cursive"; x.fillText(C.nama, 360, 1095, 540);
 }
 function gambarVideo(x, v, mirror) {
   x.fillStyle = "#000"; x.fillRect(0, 0, 720, 1280);
@@ -596,6 +608,7 @@ function gambarVideo(x, v, mirror) {
 
 async function kameraVideo() {
   await Promise.all(["96px 'Pinyon Script'", "500 34px Cinzel"].map(f => document.fonts.load(f))).catch(() => {});
+  await bungaBawah.decode().catch(() => {});
   buatUkiran();
   const v = h("video", { muted: true, playsInline: true });
   const cv = h("canvas", { width: 720, height: 1280, style: "object-fit:contain" }), x = cv.getContext("2d");
