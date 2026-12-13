@@ -297,6 +297,69 @@ FRAMES.splice(1, 0, {
   hias(x, i) { x.strokeStyle = "#141414"; x.lineWidth = 6; x.strokeRect(...SLOTS[i]); }
 });
 
+/* ---------- Bingkai mawar marun 2 foto ---------- */
+FRAMES.splice(1, 0, {
+  id: "mawar2", label: "Mawar Marun", lengkung: true,
+  ukuran: {
+    potret: { w: 900, h: 2100, slots: [[150, 130, 600, 800], [150, 956, 600, 800]] },
+    lanskap: { w: 900, h: 1530, slots: [[60, 130, 780, 520], [60, 676, 780, 520]] }
+  },
+  gambar(x) {
+    const marun = "#5c1512", krem = "#fdefd2", dasar = SLOTS[1][1] + SLOTS[1][3];
+    x.fillStyle = marun; x.fillRect(0, 0, W, H);
+    x.strokeStyle = "#d9b878"; x.lineWidth = 2; x.strokeRect(22, 22, W - 44, H - 44);
+    this.emas(x);
+    x.textAlign = "center"; x.fillStyle = krem;
+    x.font = "500 30px Cinzel, serif"; x.fillText("✦  WEDDING MEMORIES  ✦", W / 2, 85, 390);
+    // papan nama krem dengan sudut terpotong
+    const atas = dasar + 44, bawah = atas + 240, kiri = 160, kanan = W - 160, p = 34;
+    x.beginPath();
+    x.moveTo(kiri + p, atas); x.lineTo(kanan - p, atas); x.lineTo(kanan, atas + p); x.lineTo(kanan, bawah - p);
+    x.lineTo(kanan - p, bawah); x.lineTo(kiri + p, bawah); x.lineTo(kiri, bawah - p); x.lineTo(kiri, atas + p); x.closePath();
+    x.fillStyle = krem; x.fill(); x.strokeStyle = "#d9b878"; x.lineWidth = 6; x.stroke();
+    x.fillStyle = marun;
+    x.font = "52px 'Pinyon Script', cursive"; x.fillText("The Wedding of", W / 2, atas + 72);
+    x.font = "600 58px Cinzel, serif"; x.fillText(C.nama.toUpperCase(), W / 2, atas + 147, 520);
+    x.font = "500 34px 'Playfair Display', serif"; x.fillText("29.12.2026", W / 2, atas + 204);
+    SLOTS.forEach(s => { x.fillStyle = "#e8d3c9"; lengkung(x, s); x.fill(); garisEmas(x, s); });
+    this.bunga(x);
+  },
+  // rangkaian emas sebagai lapisan belakang, supaya mawarnya tampak rimbun
+  emas(x) {
+    const pasang = (img, lebar, kanan, bawah, cermin, putar) => {
+      if (!img.complete || !img.naturalWidth) return;
+      const e = img.emas || (img.emas = mawarEmas(img)), t = lebar * e.height / e.width;
+      x.save();
+      x.translate(kanan ? W : 0, bawah ? H : 0);
+      x.rotate(putar);
+      x.translate(kanan ? -lebar : 0, bawah ? -t : 0);
+      if (cermin) { x.translate(lebar, 0); x.scale(-1, 1); }
+      x.drawImage(e, 0, 0, lebar, t);
+      x.restore();
+    };
+    pasang(bungaAtas, 330, false, false, false, -.08); pasang(bungaAtas, 330, true, false, true, .08);
+    pasang(bungaBawah, 380, false, true, true, .09); pasang(bungaBawah, 380, true, true, false, -.09);
+  },
+  bunga(x) {
+    const taruh = (img, lebar, kanan, bawah, cermin) => {
+      if (!img.complete || !img.naturalWidth) return;
+      const t = lebar * img.naturalHeight / img.naturalWidth;
+      x.save();
+      x.translate(kanan ? W - lebar : 0, bawah ? H - t : 0);
+      if (cermin) { x.translate(lebar, 0); x.scale(-1, 1); }
+      x.drawImage(img, 0, 0, lebar, t);
+      x.restore();
+    };
+    // mawar-atas.png untuk pojok kiri atas (dicermin untuk kanan), mawar-bawah.png untuk pojok kanan bawah
+    taruh(bungaAtas, 240, false, false, false); taruh(bungaAtas, 240, true, false, true);
+    taruh(bungaBawah, 285, false, true, true); taruh(bungaBawah, 285, true, true, false);
+  },
+  hias(x, i) {
+    garisEmas(x, SLOTS[i]);
+    x.save(); lengkung(x, SLOTS[i]); x.clip(); this.bunga(x); x.restore();
+  }
+});
+
 // Gambar sumber dipotong agar memenuhi satu slot foto.
 function cover(x, src, sw, sh, slot, mirror) {
   const [rx, ry, rw, rh] = SLOTS[slot], s = Math.max(rw / sw, rh / sh);
