@@ -674,7 +674,7 @@ document.head.append(h("style", {}, `
 .vn-pil b{font:600 1.05rem sans-serif;font-variant-numeric:tabular-nums;min-width:40px}
 .vn-pil canvas{flex:1;min-width:0;height:36px}
 .vn-aksi{display:flex;justify-content:space-between;align-items:center;padding:0 6px}
-.vn button{flex:none;width:52px;height:52px;padding:0;border:1px solid #ffffff40;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;background:#4a4044}
+.vn button:where(:not(.btn)){flex:none;width:52px;height:52px;padding:0;border:1px solid #ffffff40;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;background:#4a4044}
 .vn button svg{width:26px;height:26px}
 .vn .vn-hapus{background:#5a2a34;color:#ff5a6e}
 .vn .vn-oke{background:#25d366;color:#10210f}
