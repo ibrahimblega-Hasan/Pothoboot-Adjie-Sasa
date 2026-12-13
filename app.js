@@ -231,6 +231,32 @@ FRAMES.splice(2, 0, {
   }
 });
 
+/* ---------- Bingkai struk (templat dari file bingkai-struk.jpg) ---------- */
+const gambarStruk = muat("bingkai-struk.jpg");
+// kotak hijau di templat: tempat foto masuk
+const SLOT_STRUK = [361, 761, 1161].map(y => [63, y - 1, 474, 358]);
+function kotakStruk(x, [sx, sy, sw, sh]) {
+  const r = 24;
+  x.beginPath();
+  x.moveTo(sx + r, sy);
+  x.arcTo(sx + sw, sy, sx + sw, sy + sh, r);
+  x.arcTo(sx + sw, sy + sh, sx, sy + sh, r);
+  x.arcTo(sx, sy + sh, sx, sy, r);
+  x.arcTo(sx, sy, sx + sw, sy, r);
+  x.closePath();
+}
+const garisStruk = (x, slot) => { x.strokeStyle = "#141414"; x.lineWidth = 4; kotakStruk(x, slot); x.stroke(); };
+FRAMES.splice(1, 0, {
+  id: "struk", label: "Struk 3 Foto", bentuk: kotakStruk,
+  ukuran: { potret: { w: 600, h: 1800, slots: SLOT_STRUK }, lanskap: { w: 600, h: 1800, slots: SLOT_STRUK } },
+  gambar(x) {
+    x.fillStyle = "#fdf8f2"; x.fillRect(0, 0, W, H);
+    if (gambarStruk.naturalWidth) x.drawImage(gambarStruk, 0, 0, W, H);
+    SLOTS.forEach(s => { x.fillStyle = "#e4ddd3"; kotakStruk(x, s); x.fill(); garisStruk(x, s); });
+  },
+  hias(x, i) { garisStruk(x, SLOTS[i]); }
+});
+
 function diamond(x, cx, cy, r) {
   x.beginPath(); x.moveTo(cx, cy - r); x.lineTo(cx + r, cy); x.lineTo(cx, cy + r); x.lineTo(cx - r, cy); x.fill();
 }
@@ -238,7 +264,9 @@ function diamond(x, cx, cy, r) {
 function cover(x, src, sw, sh, slot, mirror) {
   const [rx, ry, rw, rh] = SLOTS[slot], s = Math.max(rw / sw, rh / sh);
   x.save();
-  bingkai.lengkung ? lengkung(x, SLOTS[slot]) : (x.beginPath(), x.rect(rx, ry, rw, rh));
+  if (bingkai.bentuk) bingkai.bentuk(x, SLOTS[slot]);
+  else if (bingkai.lengkung) lengkung(x, SLOTS[slot]);
+  else { x.beginPath(); x.rect(rx, ry, rw, rh); }
   x.clip();
   if (mirror) { x.translate(2 * rx + rw, 0); x.scale(-1, 1); }
   x.drawImage(src, rx + (rw - sw * s) / 2, ry + (rh - sh * s) / 2, sw * s, sh * s);
@@ -286,7 +314,7 @@ function pilih() {
 
 async function pilihBingkai() {
   await Promise.all(["110px 'Great Vibes'", "92px 'Pinyon Script'", "500 32px Cinzel", "700 100px 'Dancing Script'"].map(f => document.fonts.load(f))).catch(() => {});
-  await Promise.all([bungaAtas, bungaBawah, ...stikerLucu].map(i => i.decode().catch(() => {})));
+  await Promise.all([bungaAtas, bungaBawah, ...stikerLucu, gambarStruk].map(i => i.decode().catch(() => {})));
   const list = FRAMES.map(f => {
     ukur(f);
     const cv = h("canvas", { width: W, height: H }), x = cv.getContext("2d");
