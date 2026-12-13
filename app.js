@@ -314,14 +314,40 @@ function home() {
 
 function pilih() {
   draft = { id: crypto.randomUUID(), facing: "user", frame: FRAMES[0] };
-  const opt = (type, title, desc) => h("button", { className: "card", type: "button", onclick: () => {
+  const opt = (type, gambar, title, desc) => h("button", { className: "momen-kartu", type: "button", onclick: () => {
     draft.type = type;
-    type === "photo" ? pilihBingkai() : type === "video" ? kameraVideo() : tulis();
-  } }, h("h3", {}, title), h("p", {}, desc));
-  show(back("#/"), h("h2", {}, "Pilih jenis kenangan"),
-    opt("photo", "📸 Kirim Foto", "Foto berbingkai, bisa ditambah pesan suara."),
-    opt("video", "🎥 Kirim Video", "Ucapan dan doa lewat video singkat."));
+    type === "photo" ? pilihBingkai() : kameraVideo();
+  } },
+    h("span", { className: "momen-ikon" }, ikon(gambar)),
+    h("span", { className: "momen-teks" }, h("strong", {}, title), h("small", {}, desc)),
+    h("span", { className: "momen-panah", "aria-hidden": "true" }, "›"));
+  show(back("#/"), h("div", { className: "momen" },
+    h("p", { className: "momen-atas" }, C.nama),
+    h("h2", {}, "Abadikan Momen"),
+    h("div", { className: "momen-garis", "aria-hidden": "true" }, "✦"),
+    h("p", { className: "momen-ajak" }, "Pilih cara terindahmu untuk menitipkan doa"),
+    opt("photo", "kamera", "Kirim Foto", "Foto berbingkai dan pesan suara"),
+    opt("video", "reels", "Kirim Video", "Ucapan dan doa lewat video singkat")));
 }
+
+document.head.append(h("style", {}, `
+#app:has(.momen){position:relative;overflow:hidden;background:radial-gradient(circle at 50% 40%,#fffdf8,#f8f1e4 70%,#f1e6d2)}
+#app:has(.momen)>.back{position:relative;z-index:2;align-self:flex-start}
+.momen{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;text-align:center;color:#3d1a20}
+.momen-atas{margin:0;font:500 .75rem Cinzel,serif;letter-spacing:5px;text-transform:uppercase;color:#9a7b3f}
+.momen h2{margin:0;font:400 3.1rem/1.15 "Pinyon Script",cursive;color:#6c1f2d}
+.momen-garis{display:flex;align-items:center;justify-content:center;gap:12px;color:#b8934a;font-size:.8rem}
+.momen-garis::before,.momen-garis::after{content:"";width:64px;height:1px;background:linear-gradient(90deg,transparent,#b8934a,transparent)}
+.momen-ajak{margin:0 0 10px;font-style:italic;font-size:.95rem;opacity:.8}
+.momen-kartu{display:flex;align-items:center;gap:16px;padding:22px 18px;text-align:left;cursor:pointer;color:#3d1a20;border:1px solid #c8a467;border-radius:22px;background:#fffdf9d9;box-shadow:inset 0 0 0 4px #fffdf9,inset 0 0 0 5px #c8a46766,0 12px 26px #6c1f2d1f;transition:transform .15s}
+.momen-kartu:active{transform:scale(.97)}
+.momen-ikon{flex:none;width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#8e2f3c,#5d1824);color:#f6e2b8;border:1px solid #d9b878;box-shadow:0 0 0 3px #fffdf9,0 0 0 4px #c8a467}
+.momen-ikon .ikon{margin:0;width:28px;height:28px}
+.momen-teks{flex:1;display:flex;flex-direction:column;gap:3px}
+.momen-teks strong{font:600 1.15rem "Playfair Display",Georgia,serif;color:#6c1f2d}
+.momen-teks small{font-size:.82rem;line-height:1.35;opacity:.75}
+.momen-panah{font-size:1.8rem;color:#b8934a}
+`));
 
 async function pilihBingkai() {
   await Promise.all(["110px 'Great Vibes'", "92px 'Pinyon Script'", "500 32px Cinzel", "700 100px 'Dancing Script'"].map(f => document.fonts.load(f))).catch(() => {});
