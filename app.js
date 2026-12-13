@@ -49,32 +49,10 @@ function envelope() {
 /* ---------- Bingkai foto (digambar sendiri di canvas) ---------- */
 let W = 900, H = 1600;
 let SLOTS = [[110, 290, 680, 510], [110, 850, 680, 510]];
-const FRAMES = [
-  { id: "ombak", label: "Ombak", bg: "#5f9573", fg: "#ffffff" },
-  { id: "kilau", label: "Kilau", bg: "#a9cdad", fg: "#1f4032" },
-  { id: "langit", label: "Langit", bg: "#e6f1e2", fg: "#2f5d43" }
-];
+const FRAMES = []; // bingkai ditambahkan di bawah
 function drawFrame(x, f) {
   ukur(f);
-  if (f.gambar) return f.gambar(x);
-  x.fillStyle = f.bg; x.fillRect(0, 0, W, H);
-  x.fillStyle = x.strokeStyle = f.fg; x.lineWidth = 4;
-  x.strokeRect(36, 36, W - 72, H - 72);
-  if (f.id === "kilau") for (let i = 80; i < W - 40; i += 74) for (const y of [36, H - 36]) diamond(x, i, y, 14);
-  if (f.id === "ombak") for (let i = 36; i < W - 36; i += 69) { x.beginPath(); x.arc(i + 34.5, 36, 34.5, 0, Math.PI); x.fill(); }
-  x.textAlign = "center";
-  x.font = "500 32px Cinzel, serif";
-  x.fillText("THE WEDDING OF", W / 2, 130);
-  x.font = "110px 'Great Vibes', cursive";
-  x.fillText(C.nama, W / 2, 240, W - 140);
-  x.font = "92px 'Pinyon Script', cursive";
-  x.fillText("Bahagia Selamanya", W / 2, H - 138);
-  x.font = "500 28px Cinzel, serif";
-  x.fillText(C.tanggal || "♡", W / 2, H - 78, W - 140);
-  SLOTS.forEach(([sx, sy, sw, sh]) => {
-    x.fillStyle = "#ffffff"; x.fillRect(sx - 18, sy - 18, sw + 36, sh + 36);
-    x.fillStyle = "#c3d3e4"; x.fillRect(sx, sy, sw, sh);
-  });
+  f.gambar(x);
 }
 /* ---------- Bingkai strip 4 foto ---------- */
 const SLOT_DUA = [[110, 290, 680, 510], [110, 850, 680, 510]];
@@ -280,9 +258,19 @@ FRAMES.splice(1, 0, {
   hias(x) { hatiFilm(x); }
 });
 
-function diamond(x, cx, cy, r) {
-  x.beginPath(); x.moveTo(cx, cy - r); x.lineTo(cx + r, cy); x.lineTo(cx, cy + r); x.lineTo(cx - r, cy); x.fill();
-}
+/* ---------- Bingkai tiket 4 foto (templat dari file bingkai-tiket.jpg) ---------- */
+const gambarTiket = muat("bingkai-tiket.jpg");
+const SLOT_TIKET = [343, 643, 942, 1241].map(y => [100, y - 1, 406, 268]); // kotak hijau di templat
+FRAMES.splice(1, 0, {
+  id: "tiket4", label: "Tiket 4 Foto",
+  ukuran: { potret: { w: 600, h: 1800, slots: SLOT_TIKET }, lanskap: { w: 600, h: 1800, slots: SLOT_TIKET } },
+  gambar(x) {
+    x.fillStyle = "#541212"; x.fillRect(0, 0, W, H);
+    if (gambarTiket.naturalWidth) x.drawImage(gambarTiket, 0, 0, W, H);
+    x.fillStyle = "#e8d9d3"; SLOTS.forEach(s => x.fillRect(...s));
+  }
+});
+
 // Gambar sumber dipotong agar memenuhi satu slot foto.
 function cover(x, src, sw, sh, slot, mirror) {
   const [rx, ry, rw, rh] = SLOTS[slot], s = Math.max(rw / sw, rh / sh);
@@ -337,7 +325,7 @@ function pilih() {
 
 async function pilihBingkai() {
   await Promise.all(["110px 'Great Vibes'", "92px 'Pinyon Script'", "500 32px Cinzel", "700 100px 'Dancing Script'"].map(f => document.fonts.load(f))).catch(() => {});
-  await Promise.all([bungaAtas, bungaBawah, ...stikerLucu, gambarStruk, gambarFilm].map(i => i.decode().catch(() => {})));
+  await Promise.all([bungaAtas, bungaBawah, ...stikerLucu, gambarStruk, gambarFilm, gambarTiket].map(i => i.decode().catch(() => {})));
   const list = FRAMES.map(f => {
     ukur(f);
     const cv = h("canvas", { width: W, height: H }), x = cv.getContext("2d");
