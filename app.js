@@ -13,7 +13,16 @@ function h(tag, props = {}, ...kids) {
 const btn = (label, onclick, cls = "") => h("button", { className: "btn " + cls, type: "button", onclick }, label);
 const link = (label, href, cls = "") => h("a", { className: "btn " + cls, href }, label);
 const back = to => h("a", { className: "back", href: to, onclick: e => { e.preventDefault(); e.stopPropagation(); kembali(); } }, "‹ Kembali");
-const show = (...nodes) => { app.replaceChildren(...nodes.flat().filter(Boolean)); scrollTo(0, 0); };
+let halamanTerakhir;
+const show = (...nodes) => {
+  app.replaceChildren(...nodes.flat().filter(Boolean)); scrollTo(0, 0);
+  // transisi halus, hanya saat benar-benar pindah halaman
+  const nama = app.querySelector("h2, .nama, .ig-atas")?.textContent || app.firstElementChild?.className;
+  if (nama !== halamanTerakhir && app.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+    app.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }],
+      { duration: 450, easing: "cubic-bezier(.22,.8,.24,1)" });
+  halamanTerakhir = nama;
+};
 function toast(msg) {
   const t = document.getElementById("toast");
   t.textContent = msg; t.style.display = "block";
@@ -29,14 +38,31 @@ function stopAll() {
 }
 const ornament = () => h("div", { className: "ornament", "aria-hidden": "true" }, "♡");
 
+/* ---------- Gerakan amplop yang halus ---------- */
+document.head.append(h("style", {}, `
+.pembuka{transition:opacity .8s ease,transform .8s ease}
+.pembuka.leave{opacity:0;transform:scale(1.08);pointer-events:none}
+.pembuka .amplop{filter:none;will-change:transform;animation:melayang 3.2s ease-in-out infinite alternate;-webkit-tap-highlight-color:transparent}
+.pembuka .a-belakang{box-shadow:0 18px 30px #5a4a2a45}
+.pembuka .a-kartu,.pembuka .a-tutup,.pembuka .a-segel{will-change:transform}
+.pembuka .a-segel{transition:opacity .45s ease,transform .45s ease}
+.pembuka .a-tutup{transition:transform .9s cubic-bezier(.45,.05,.35,1) .2s,z-index 0s .65s}
+.pembuka .a-kartu{transition:transform 1.4s cubic-bezier(.22,.75,.2,1) .95s}
+.pembuka .hint{transition:opacity .3s}
+.pembuka.open .amplop{animation:none;transform:translateY(40px);transition:transform 1.4s cubic-bezier(.22,.75,.2,1) .95s}
+.pembuka.open .hint{visibility:visible;opacity:0}
+@keyframes melayang{from{transform:translateY(5px)}to{transform:translateY(-7px)}}
+@media (prefers-reduced-motion:reduce){.pembuka .amplop{animation:none}}
+`));
+
 /* ---------- Pembuka amplop ---------- */
 function envelope() {
   const inisial = C.nama.split("&").map(s => s.trim()[0]).join(" & ");
   const el = (cls, ...isi) => h("span", { className: cls }, ...isi);
   const buka = () => {
     box.classList.add("open"); amplop.disabled = true;
-    setTimeout(() => box.classList.add("leave"), 3800); // lama kartu dibaca
-    setTimeout(() => box.remove(), 4300);
+    setTimeout(() => box.classList.add("leave"), 3600); // lama kartu dibaca
+    setTimeout(() => box.remove(), 4450);
   };
   const amplop = h("button", { type: "button", className: "amplop", "aria-label": "Buka undangan", onclick: buka },
     el("a-belakang"),
@@ -473,7 +499,7 @@ async function pilihBingkai() {
   });
   const arah = [["potret", "▯ Potret"], ["lanskap", "▭ Lanskap"]].map(([id, label]) =>
     h("button", { type: "button", "aria-pressed": String(tegak() === (id === "potret")), onclick: () => { draft.arah = id; pilihBingkai(); } }, label));
-  show(back("#/"), h("h2", {}, "Pilih Frame"), h("div", { className: "arah" }, arah),
+  show(back("#/"), h("h2", {}, "Pilih bingkai"), h("div", { className: "arah" }, arah),
     h("div", { className: "frames" }, list), btn("Lanjut", kameraFoto));
 }
 
