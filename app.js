@@ -910,7 +910,7 @@ function voiceNote() {
   const kanvas = () => h("canvas", { width: 480, height: 72 });
   const awal = () => {
     draft.audio = null;
-    wadah.replaceChildren(btn("🎙️ Rekam Voice Note (opsional)", mulai, "ghost"));
+    wadah.replaceChildren(btn("🎙️ Rekam Voice Note", mulai, "ghost"));
   };
   async function mulai() {
     try {
@@ -986,7 +986,7 @@ function detail() {
     : draft.type === "video" ? h("video", { className: "media", controls: true, playsInline: true, src: URL.createObjectURL(draft.media) })
     : h("div", { className: "card" }, draft.message);
   const name = h("input", { maxLength: 60, placeholder: "Namamu (wajib)", autocomplete: "name", value: guest });
-  const caption = draft.type !== "wishes" && h("input", { maxLength: 500, placeholder: "Tulis ucapan & doa (opsional)" });
+  const caption = draft.type !== "wishes" && h("input", { maxLength: 500, placeholder: "Tulis ucapan & doa" });
   const send = btn("Unggah Momen", async () => {
     if (!name.value.trim()) return toast("Isi namamu dulu ya");
     if (recorder && recorder.state !== "inactive") return toast("Selesaikan voice note dulu");
