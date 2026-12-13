@@ -19,7 +19,7 @@ const show = (...nodes) => {
   // transisi halus, hanya saat benar-benar pindah halaman
   const nama = app.querySelector("h2, .nama, .ig-atas")?.textContent || app.firstElementChild?.className;
   if (nama !== halamanTerakhir && app.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-    app.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }],
+    app.animate(app.querySelector(".kam") ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }],
       { duration: 450, easing: "cubic-bezier(.22,.8,.24,1)" });
   halamanTerakhir = nama;
 };
@@ -554,6 +554,40 @@ function printer(cv) {
     h("div", { className: "keluar" }, cv));
 }
 
+/* ---------- Tampilan kamera ala HP ---------- */
+document.head.append(h("style", {}, `
+.kam{position:fixed;inset:0;z-index:7;display:grid;grid-template:"atas" auto "layar" minmax(0,1fr) "deret" auto "bawah" auto / minmax(0,1fr);background:#000;color:#fff;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.kam-atas{grid-area:atas;display:grid;grid-template-columns:70px 1fr 70px;align-items:center;padding:12px 8px;text-align:center}
+.kam-atas .back{color:#fff;margin:0;font-size:.95rem}
+.kam-atas h2{margin:0;font:600 1rem sans-serif;color:#ffd60a}
+.kam-atas p{margin:2px 0 0;font:400 .75rem sans-serif;color:#ccc}
+.kam-layar{grid-area:layar;container-type:size;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0}
+.bidik{position:relative;width:100%;width:min(100cqw,100cqh * var(--r));aspect-ratio:var(--r);overflow:hidden;background:#111}
+.bidik video{width:100%;height:100%;object-fit:cover;display:block}
+.bidik .mirror{transform:scaleX(-1)}
+.bidik::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent calc(33.33% - 1px),#ffffff66 33.33%,transparent calc(33.33% + 1px),transparent calc(66.66% - 1px),#ffffff66 66.66%,transparent calc(66.66% + 1px)),linear-gradient(transparent calc(33.33% - 1px),#ffffff66 33.33%,transparent calc(33.33% + 1px),transparent calc(66.66% - 1px),#ffffff66 66.66%,transparent calc(66.66% + 1px))}
+.bidik.jepretan::before{content:"";position:absolute;inset:0;background:#fff;z-index:1;animation:kilat .35s ease-out forwards}
+@keyframes kilat{to{opacity:0}}
+.kam .deret{grid-area:deret;padding:8px 0 0;min-height:52px}
+.kam .deret:has(button:only-child){visibility:hidden}
+.kam .deret button{height:42px;border-color:#ffffff40;background:#ffffff14;color:#fff}
+.kam .deret button.on{border-color:#ffd60a;box-shadow:none}
+.kam-bawah{grid-area:bawah;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center;padding:14px 10px 20px}
+.kam button.bulat{width:56px;height:56px;padding:0;border:0;border-radius:50%;overflow:hidden;background:#222;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.bulat img{width:100%;height:100%;object-fit:cover}
+.bulat svg{width:30px;height:30px}
+.kam button.cekrek{width:78px;height:78px;padding:0;border-radius:50%;border:4px solid #fff;background:#fff;box-shadow:inset 0 0 0 4px #000;cursor:pointer;transition:transform .12s}
+.kam button.cekrek:active{transform:scale(.9)}
+@media (orientation:landscape) and (max-height:560px){
+  .kam{grid-template:"atas layar bawah" minmax(0,1fr) "deret layar bawah" auto / 130px minmax(0,1fr) 110px}
+  .kam-atas{display:flex;flex-direction:column;justify-content:center;gap:10px}
+  .kam .deret{flex-wrap:wrap;padding:0 6px 10px}
+  .kam .deret button{height:30px}
+  .kam-bawah{display:flex;flex-direction:column-reverse;justify-content:center;gap:26px;padding:8px}
+}
+`));
+const svgKamera = isi => { const s = h("span", { "aria-hidden": "true", style: "display:contents" }); s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + isi + "</svg>"; return s; };
+
 async function kameraFoto() {
   ukur(draft.frame);
   const jumlah = SLOTS.length, rasio = SLOTS[0][2] / SLOTS[0][3]; // bentuk kotak foto di bingkai
@@ -561,8 +595,7 @@ async function kameraFoto() {
   let aktif = 0;
   const v = h("video", { muted: true, playsInline: true });
   const title = h("h2", {});
-  const kotak = h("div", { className: "jepret", style: "--r:" + rasio }, v);
-  if (draft.frame.lengkung) kotak.style.borderRadius = "9% / " + 9 * rasio + "%";
+  const kotak = h("div", { className: "bidik", style: "--r:" + rasio }, v);
   const kecil = (c, i, onclick) => h("button", { type: "button", "aria-label": "Foto " + (i + 1), onclick, style: "aspect-ratio:" + rasio },
     c ? h("img", { src: c.toDataURL("image/jpeg", .8), alt: "" }) : String(i + 1));
   const deret = h("div", { className: "deret" });
@@ -580,7 +613,11 @@ async function kameraFoto() {
     const kosong = Array.from({ length: jumlah }, (_, i) => i).find(i => !foto[i]);
     kosong === undefined ? periksa() : potret(kosong);
   };
-  const shutter = btn("📸 Ambil Foto", () => v.videoWidth ? simpan(potong(v, v.videoWidth, v.videoHeight, draft.facing === "user")) : toast("Kamera belum siap"));
+  const shutter = h("button", { type: "button", className: "cekrek", "aria-label": "Ambil Foto", onclick: () => {
+    if (!v.videoWidth) return toast("Kamera belum siap");
+    kotak.classList.remove("jepretan"); void kotak.offsetWidth; kotak.classList.add("jepretan"); // kilat
+    simpan(potong(v, v.videoWidth, v.videoHeight, draft.facing === "user"));
+  } });
   const fromFile = fileFallback("image/*", async file => {
     try {
       const img = await createImageBitmap(file);
@@ -595,9 +632,16 @@ async function kameraFoto() {
       if (s) { v.srcObject = s; await v.play(); }
     } catch { if (v.isConnected) camHelp(); }
   };
-  const controls = h("div", { className: "hero" }, shutter,
-    btn("Ganti kamera", () => { draft.facing = draft.facing === "user" ? "environment" : "user"; nyalakan(); }, "ghost"), fromFile);
-
+  const putar = h("button", { type: "button", className: "bulat", "aria-label": "Ganti kamera", onclick: () => { draft.facing = draft.facing === "user" ? "environment" : "user"; nyalakan(); } },
+    svgKamera('<path d="M20 11a8 8 0 0 0-14-4.5M4 13a8 8 0 0 0 14 4.5"/><path d="M6 2.5v4.2h4.2M18 21.5v-4.2h-4.2"/>'));
+  // tombol bulat di kiri: pilih foto dari galeri HP
+  const galeriHp = fromFile[0];
+  galeriHp.className = "bulat"; galeriHp.setAttribute("aria-label", "Pilih dari HP");
+  const isiGaleri = () => {
+    const akhir = foto.filter(Boolean).pop();
+    galeriHp.replaceChildren(akhir ? h("img", { src: akhir.toDataURL("image/jpeg", .6), alt: "" })
+      : svgKamera('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M4 18l5-5 4 4 3-3 4 4"/>'));
+  };
   // 1. ambil foto satu per satu
   function potret(i) {
     const perluNyala = !kotak.isConnected;
@@ -605,9 +649,14 @@ async function kameraFoto() {
     title.textContent = `Foto ${i + 1} dari ${jumlah}`;
     deret.replaceChildren(...Array.from({ length: jumlah }, (_, n) => kecil(foto[n], n, () => potret(n))));
     deret.children[i].classList.add("on");
+    isiGaleri();
     if (perluNyala) {
-      const petunjuk = h("p", { className: "miring" }, tegak() ? "Pegang HP tegak" : "Miringkan HP-mu ↻ (aktifkan rotasi layar)");
-      show(back("#/"), title, petunjuk, kotak, deret, controls); nyalakan();
+      show(h("div", { className: "kam" },
+        h("div", { className: "kam-atas" }, back("#/"),
+          h("div", {}, title, h("p", {}, tegak() ? "Pegang HP tegak" : "Miringkan HP-mu ↻")), h("span", {})),
+        h("div", { className: "kam-layar" }, kotak), deret,
+        h("div", { className: "kam-bawah" }, galeriHp, shutter, putar, fromFile[1])));
+      nyalakan();
     }
   }
   // 2. cek semua foto, ketuk untuk mengulang satu
