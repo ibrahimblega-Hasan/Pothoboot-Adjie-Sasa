@@ -141,6 +141,40 @@ FRAMES.unshift({
   }
 });
 
+/* ---------- Bingkai tiket vintage 3 foto ---------- */
+FRAMES.splice(1, 0, {
+  id: "tiket", label: "Tiket 3 Foto",
+  ukuran: {
+    potret: { w: 660, h: 2660, slots: [0, 1, 2].map(i => [90, 330 + i * 664, 480, 640]) },
+    lanskap: { w: 600, h: 1900, slots: [0, 1, 2].map(i => [45, 320 + i * 420, 510, 383]) }
+  },
+  gambar(x) {
+    const coklat = "#4a2e22", krem = "#f3e7d0";
+    x.fillStyle = coklat; x.fillRect(0, 0, W, H);
+    x.fillStyle = krem; x.fillRect(22, 22, W - 44, H - 44);
+    // lekukan sobekan tiket
+    const sobek = H - 290;
+    x.fillStyle = coklat;
+    for (const [px, py] of [[22, 22], [W - 22, 22], [22, H - 22], [W - 22, H - 22], [22, sobek], [W - 22, sobek]]) {
+      x.beginPath(); x.arc(px, py, 34, 0, 2 * Math.PI); x.fill();
+    }
+    x.strokeStyle = coklat; x.lineWidth = 3; x.setLineDash([14, 12]);
+    x.beginPath(); x.moveTo(75, sobek); x.lineTo(W - 75, sobek); x.stroke();
+    x.setLineDash([]);
+    x.textAlign = "center"; x.fillStyle = coklat;
+    x.font = "600 30px Cinzel, serif"; x.fillText("THE WEDDING OF", W / 2, 105);
+    x.font = "118px 'Pinyon Script', cursive"; x.fillText(C.nama, W / 2, 218, W - 110);
+    x.font = "26px Cinzel, serif"; x.fillText("✦  ♡  ✦", W / 2, 275);
+    x.font = "600 46px Cinzel, serif"; x.fillText("TIKET BAHAGIA", W / 2, sobek + 100, W - 120);
+    x.font = "52px 'Pinyon Script', cursive"; x.fillText("berlaku selamanya", W / 2, sobek + 170, W - 120);
+    x.font = "500 26px Cinzel, serif"; x.fillText(C.tanggal || "♡ ♡ ♡", W / 2, sobek + 225, W - 120);
+    SLOTS.forEach((s, i) => { x.fillStyle = "#d8c6a8"; x.fillRect(...s); this.hias(x, i); });
+  },
+  hias(x, i) {
+    x.strokeStyle = "#4a2e22"; x.lineWidth = 6; x.strokeRect(...SLOTS[i]);
+  }
+});
+
 function diamond(x, cx, cy, r) {
   x.beginPath(); x.moveTo(cx, cy - r); x.lineTo(cx + r, cy); x.lineTo(cx, cy + r); x.lineTo(cx - r, cy); x.fill();
 }
@@ -195,7 +229,7 @@ function pilih() {
 }
 
 async function pilihBingkai() {
-  await Promise.all(["110px 'Great Vibes'", "92px 'Pinyon Script'"].map(f => document.fonts.load(f))).catch(() => {});
+  await Promise.all(["110px 'Great Vibes'", "92px 'Pinyon Script'", "500 32px Cinzel"].map(f => document.fonts.load(f))).catch(() => {});
   await Promise.all([bungaAtas, bungaBawah].map(i => i.decode().catch(() => {})));
   const list = FRAMES.map(f => {
     ukur(f);
