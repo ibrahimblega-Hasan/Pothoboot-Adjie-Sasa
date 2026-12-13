@@ -517,26 +517,115 @@ function record(s, types, maxSec, onTick, onDone, extra = {}) {
   timer = setInterval(() => { onTick(++sec); if (sec >= maxSec) r.stop(); }, 1000);
 }
 
+/* ---------- Ukiran emas di dalam video ---------- */
+// goresan kaligrafi: kurva yang menipis di kedua ujung. p = [x0,y0, c1x,c1y, c2x,c2y, x,y, ...]
+function gores(x, p, tebal) {
+  const titik = [];
+  for (let i = 0; i + 7 < p.length; i += 6)
+    for (let n = 0; n <= 40; n++) {
+      const t = n / 40, u = 1 - t;
+      titik.push([0, 1].map(k => u * u * u * p[i + k] + 3 * u * u * t * p[i + 2 + k] + 3 * u * t * t * p[i + 4 + k] + t * t * t * p[i + 6 + k]));
+    }
+  for (let i = 1; i < titik.length; i++) {
+    x.lineWidth = .7 + tebal * Math.pow(Math.sin(Math.PI * i / titik.length), .8);
+    x.beginPath(); x.moveTo(...titik[i - 1]); x.lineTo(...titik[i]); x.stroke();
+  }
+}
+function daun(x, px, py, sudut, p) {
+  x.save(); x.translate(px, py); x.rotate(sudut);
+  x.beginPath(); x.moveTo(0, 0);
+  x.quadraticCurveTo(p * .5, -p * .3, p, 0);
+  x.quadraticCurveTo(p * .5, p * .3, 0, 0);
+  x.fill(); x.restore();
+}
+const bulat = (x, px, py, r) => { x.beginPath(); x.arc(px, py, r, 0, 2 * Math.PI); x.fill(); };
+function ukiranBawahKiri(x) {
+  gores(x, [356, 1214, 322, 1196, 292, 1232, 236, 1232, 160, 1232, 66, 1218, 50, 1150,
+    42, 1112, 76, 1092, 96, 1108, 112, 1124, 98, 1146, 82, 1138, 72, 1132, 76, 1118, 87, 1121], 4.5);
+  gores(x, [318, 1224, 268, 1222, 232, 1256, 168, 1250, 130, 1246, 104, 1230, 112, 1214, 118, 1204, 132, 1210, 127, 1219], 2.2);
+  gores(x, [52, 1158, 26, 1120, 26, 1066, 54, 1032, 68, 1016, 86, 1028, 76, 1040, 70, 1047, 61, 1041, 65, 1035], 2.4);
+  gores(x, [70, 1188, 48, 1206, 36, 1228, 34, 1246], 1.6);
+  for (const [px, py, s] of [[262, 1236, 2.5], [240, 1243, .7], [214, 1248, 2.8], [190, 1251, .5]]) daun(x, px, py, s, 17);
+  daun(x, 37, 1080, -2.0, 20); daun(x, 40, 1098, -1.1, 18);
+  bulat(x, 290, 1231, 2.6); bulat(x, 140, 1196, 2.2); bulat(x, 120, 1184, 1.6);
+}
+function sudutAtasKiri(x) {
+  gores(x, [34, 196, 30, 120, 34, 70, 60, 50, 84, 32, 130, 30, 206, 34], 2.8);
+  gores(x, [42, 150, 46, 100, 74, 80, 88, 62, 100, 46, 82, 38, 72, 48, 65, 56, 74, 66, 82, 59], 2);
+  gores(x, [60, 50, 50, 42, 40, 40, 30, 30], 1.6);
+  daun(x, 50, 108, -1.9, 16); daun(x, 110, 40, .25, 16); bulat(x, 36, 214, 2); bulat(x, 224, 36, 2);
+}
+const lapisUkiran = document.createElement("canvas");
+function buatUkiran() {
+  const c = lapisUkiran, x = c.getContext("2d");
+  c.width = 720; c.height = 1280;
+  const bayang = x.createLinearGradient(0, 850, 0, 1280);
+  bayang.addColorStop(0, "#0000"); bayang.addColorStop(1, "#000b");
+  x.fillStyle = bayang; x.fillRect(0, 850, 720, 430);
+  const emas = x.createLinearGradient(0, 0, 720, 1280);
+  emas.addColorStop(0, "#f6e6bb"); emas.addColorStop(.3, "#cda85f"); emas.addColorStop(.55, "#f8e9c0");
+  emas.addColorStop(.8, "#c9a256"); emas.addColorStop(1, "#f1dca4");
+  x.fillStyle = x.strokeStyle = emas; x.lineCap = "round";
+  x.shadowColor = "#0007"; x.shadowBlur = 4; x.shadowOffsetY = 1;
+  x.lineWidth = 1.2; x.strokeRect(18, 18, 684, 1244);
+  const cermin = gambar => { gambar(x); x.save(); x.translate(720, 0); x.scale(-1, 1); gambar(x); x.restore(); };
+  cermin(sudutAtasKiri);
+  cermin(ukiranBawahKiri);
+  // permata kecil di tengah
+  daun(x, 360, 1214, -Math.PI / 2, 26); daun(x, 360, 1214, Math.PI / 2, 14);
+  daun(x, 360, 1214, -2.35, 17); daun(x, 360, 1214, -.79, 17); bulat(x, 360, 1240, 2.6);
+  x.textAlign = "center"; x.fillStyle = "#f3dfae";
+  x.letterSpacing = "8px";
+  x.font = "500 21px Cinzel, serif"; x.fillText("THE WEDDING OF", 364, 1068);
+  if (C.tanggal) { x.font = "500 18px Cinzel, serif"; x.fillText(C.tanggal, 364, 1188, 440); }
+  x.letterSpacing = "0px";
+  x.fillStyle = "#fffaf0";
+  x.font = "88px 'Pinyon Script', cursive"; x.fillText(C.nama, 360, 1150, 500);
+}
+function gambarVideo(x, v, mirror) {
+  x.fillStyle = "#000"; x.fillRect(0, 0, 720, 1280);
+  if (v.videoWidth) {
+    const s = Math.max(720 / v.videoWidth, 1280 / v.videoHeight), w = v.videoWidth * s, t = v.videoHeight * s;
+    x.save();
+    if (mirror) { x.translate(720, 0); x.scale(-1, 1); }
+    x.drawImage(v, (720 - w) / 2, (1280 - t) / 2, w, t);
+    x.restore();
+  }
+  x.drawImage(lapisUkiran, 0, 0);
+}
+
 async function kameraVideo() {
-  const v = h("video", { muted: true, playsInline: true, className: draft.facing === "user" ? "mirror" : "" });
-  const badge = h("span", { className: "badge" }, `maks ${C.maksVideoDetik} dtk`);
+  await Promise.all(["96px 'Pinyon Script'", "500 34px Cinzel"].map(f => document.fonts.load(f))).catch(() => {});
+  buatUkiran();
+  const v = h("video", { muted: true, playsInline: true });
+  const cv = h("canvas", { width: 720, height: 1280, style: "object-fit:contain" }), x = cv.getContext("2d");
+  const bisaBingkai = !!cv.captureStream;
+  const badge = h("span", { className: "badge", style: "position:static;align-self:center" }, `maks ${C.maksVideoDetik} dtk`);
   const done = blob => { draft.media = blob; stopAll(); detail(); };
   const rec = btn("⏺ Mulai Rekam", () => {
     if (recorder?.state === "recording") return recorder.stop();
-    if (!stream) return toast("Kamera belum siap");
+    if (!stream || !v.videoWidth) return toast("Kamera belum siap");
     rec.textContent = "⏹ Selesai";
-    record(stream, ["video/mp4", "video/webm;codecs=vp8,opus", "video/webm"], C.maksVideoDetik,
-      s => badge.textContent = `● ${s} / ${C.maksVideoDetik} dtk`, done, { videoBitsPerSecond: 1500000 });
+    // yang direkam adalah canvas (video + bingkai) ditambah suara mikrofon
+    const rekaman = bisaBingkai ? new MediaStream([...cv.captureStream(30).getVideoTracks(), ...stream.getAudioTracks()]) : stream;
+    record(rekaman, ["video/mp4", "video/webm;codecs=vp8,opus", "video/webm"], C.maksVideoDetik,
+      s => badge.textContent = `● ${s} / ${C.maksVideoDetik} dtk`, done, { videoBitsPerSecond: 1800000 });
   });
   const fromFile = fileFallback("video/*", f => {
     if (f.size > 25e6 || !/mp4|webm|quicktime/.test(f.type)) return toast("Pilih video MP4/MOV/WebM maksimal 25 MB");
     done(f);
   });
-  show(back("#/"), h("h2", {}, "Rekam ucapan"), h("div", { className: "stage" }, v, badge), rec, fromFile);
+  show(back("#/"), h("h2", {}, "Rekam ucapan"), h("div", { className: "stage", style: "background:none" }, cv), badge, rec, fromFile);
+  const gambar = () => {
+    if (!cv.isConnected) return;
+    gambarVideo(x, v, draft.facing === "user");
+    requestAnimationFrame(gambar);
+  };
+  gambar();
   try {
     const s = await openCamera(true);
     if (s) { v.srcObject = s; await v.play(); }
-  } catch { if (v.isConnected) camHelp(); }
+  } catch { if (cv.isConnected) camHelp(); }
 }
 
 function tulis() {
