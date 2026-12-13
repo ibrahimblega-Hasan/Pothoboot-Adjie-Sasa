@@ -473,7 +473,7 @@ async function pilihBingkai() {
   });
   const arah = [["potret", "▯ Potret"], ["lanskap", "▭ Lanskap"]].map(([id, label]) =>
     h("button", { type: "button", "aria-pressed": String(tegak() === (id === "potret")), onclick: () => { draft.arah = id; pilihBingkai(); } }, label));
-  show(back("#/"), h("h2", {}, "Pilih bingkai"), h("div", { className: "arah" }, arah),
+  show(back("#/"), h("h2", {}, "Pilih Frame"), h("div", { className: "arah" }, arah),
     h("div", { className: "frames" }, list), btn("Lanjut", kameraFoto));
 }
 
