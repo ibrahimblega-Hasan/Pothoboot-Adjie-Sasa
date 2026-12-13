@@ -365,22 +365,6 @@ const gambarLucu = [
   svgLucu([0, 72, 144, 216, 288].map(a => `<circle cx='20' cy='8' r='8' fill='#fff' stroke='#e8c9a0' transform='rotate(${a} 20 20)'/>`).join("") + "<circle cx='20' cy='20' r='12' fill='#ffd966'/>" + muka), // bunga
   svgLucu("<circle cx='20' cy='20' r='17' fill='#b9dcb9'/>" + muka) // gelembung senyum
 ];
-function hiasanLucu() {
-  return h("div", { className: "lucu", "aria-hidden": "true" }, Array.from({ length: 10 }, (_, i) => {
-    const im = h("img", { src: gambarLucu[i % 3], alt: "" });
-    const sisi = i % 2 ? "right" : "left"; // di pinggir, tidak menutupi foto
-    im.style.cssText = `${sisi}:${2 + (i * 7) % 14}%;top:${14 + Math.floor(i / 2) * 14 + (i % 2) * 6}%;width:${30 + (i * 11) % 22}px;animation-delay:${(i * .23).toFixed(2)}s,${(i * .23 + .5).toFixed(2)}s`;
-    return im;
-  }));
-}
-document.head.append(h("style", {}, `
-.lucu{position:fixed;inset:0;max-width:480px;margin:auto;pointer-events:none;z-index:3}
-.lucu img{position:absolute;animation:muncul .5s cubic-bezier(.3,1.8,.5,1) both,goyang-lucu 1.6s ease-in-out infinite alternate}
-@keyframes muncul{from{scale:0}to{scale:1}}
-@keyframes goyang-lucu{from{translate:0 -7px;rotate:-12deg}to{translate:0 7px;rotate:12deg}}
-@media (prefers-reduced-motion:reduce){.lucu img{animation:none}}
-`));
-
 // Stiker lucu yang menempel di bingkai Perangko, bergoyang di layar
 const stikerLucu = gambarLucu.map(muat);
 FRAMES.find(f => f.id === "perangko").stiker = (x, t) => {
@@ -406,7 +390,7 @@ function printer(cv) {
   cv.addEventListener("animationend", () => { status.textContent = "Selesai ✓"; status.parentElement.classList.add("jadi"); });
   return h("div", { className: "cetak" },
     h("div", { className: "printer" }, h("b"), status, h("u")),
-    h("div", { className: "keluar" }, cv), hiasanLucu());
+    h("div", { className: "keluar" }, cv));
 }
 
 async function kameraFoto() {
