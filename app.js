@@ -560,65 +560,83 @@ function mawarEmas(img) {
   x.putImageData(d, 0, 0);
   return c;
 }
-function buatUkiran() {
+function buatUkiran(W, H) {
   const c = lapisUkiran, x = c.getContext("2d");
-  c.width = 720; c.height = 1280;
-  const bayang = x.createLinearGradient(0, 820, 0, 1280);
+  c.width = W; c.height = H;
+  const T = W / 2; // garis tengah
+  const bayang = x.createLinearGradient(0, H - 460, 0, H);
   bayang.addColorStop(0, "#0000"); bayang.addColorStop(1, "#000c");
-  x.fillStyle = bayang; x.fillRect(0, 820, 720, 460);
-  const emas = x.createLinearGradient(0, 0, 720, 1280);
+  x.fillStyle = bayang; x.fillRect(0, H - 460, W, 460);
+  const emas = x.createLinearGradient(0, 0, W, H);
   emas.addColorStop(0, "#f6e6bb"); emas.addColorStop(.3, "#cda85f"); emas.addColorStop(.55, "#f8e9c0");
   emas.addColorStop(.8, "#c9a256"); emas.addColorStop(1, "#f1dca4");
   x.fillStyle = x.strokeStyle = emas; x.lineCap = "round";
   x.shadowColor = "#0007"; x.shadowBlur = 4; x.shadowOffsetY = 1;
-  x.lineWidth = 1.2; x.strokeRect(18, 18, 684, 1244);
-  const cermin = gambar => { gambar(x); x.save(); x.translate(720, 0); x.scale(-1, 1); gambar(x); x.restore(); };
+  x.lineWidth = 1.2; x.strokeRect(18, 18, W - 36, H - 36);
+  const cermin = gambar => { gambar(x); x.save(); x.translate(W, 0); x.scale(-1, 1); gambar(x); x.restore(); };
   cermin(sudutAtasKiri);
   // sulur halus di bawah nama
   cermin(x => {
+    x.save(); x.translate(T - 360, H - 1280);
     gores(x, [356, 1222, 310, 1204, 270, 1244, 200, 1236, 160, 1231, 150, 1206, 172, 1200, 188, 1197, 194, 1214, 182, 1216], 3);
     gores(x, [320, 1232, 280, 1256, 240, 1254, 205, 1242], 1.8);
     daun(x, 268, 1240, 2.5, 18); daun(x, 236, 1244, .6, 18);
+    x.restore();
   });
   // rangkaian mawar emas di kedua pojok bawah
   if (bungaBawah.naturalWidth) {
     const mawar = mawarEmas(bungaBawah), w = 250, t = w * mawar.height / mawar.width;
-    cermin(x => { x.save(); x.translate(250, 0); x.scale(-1, 1); x.drawImage(mawar, 0, 1280 - t - 6, w, t); x.restore(); });
+    cermin(x => { x.save(); x.translate(250, 0); x.scale(-1, 1); x.drawImage(mawar, 0, H - t - 6, w, t); x.restore(); });
   }
-  daun(x, 360, 1222, -Math.PI / 2, 24); daun(x, 360, 1222, -2.35, 16); daun(x, 360, 1222, -.79, 16); bulat(x, 360, 1236, 3);
+  daun(x, T, H - 58, -Math.PI / 2, 24); daun(x, T, H - 58, -2.35, 16); daun(x, T, H - 58, -.79, 16); bulat(x, T, H - 44, 3);
   x.textAlign = "center"; x.fillStyle = "#f3dfae";
   x.letterSpacing = "8px";
-  x.font = "500 21px Cinzel, serif"; x.fillText("THE WEDDING OF", 364, 1012);
-  if (C.tanggal) { x.font = "500 18px Cinzel, serif"; x.fillText(C.tanggal, 364, 1134, 440); }
+  x.font = "500 21px Cinzel, serif"; x.fillText("THE WEDDING OF", T + 4, H - 268);
+  if (C.tanggal) { x.font = "500 18px Cinzel, serif"; x.fillText(C.tanggal, T + 4, H - 146, 440); }
   x.letterSpacing = "0px";
   x.fillStyle = "#fffaf0";
-  x.font = "88px 'Pinyon Script', cursive"; x.fillText(C.nama, 360, 1095, 540);
+  x.font = "88px 'Pinyon Script', cursive"; x.fillText(C.nama, T, H - 185, 540);
 }
 function gambarVideo(x, v, mirror) {
-  x.fillStyle = "#000"; x.fillRect(0, 0, 720, 1280);
+  const { width: W, height: H } = x.canvas;
+  x.fillStyle = "#000"; x.fillRect(0, 0, W, H);
   if (v.videoWidth) {
-    const s = Math.max(720 / v.videoWidth, 1280 / v.videoHeight), w = v.videoWidth * s, t = v.videoHeight * s;
+    const s = Math.max(W / v.videoWidth, H / v.videoHeight), w = v.videoWidth * s, t = v.videoHeight * s;
     x.save();
-    if (mirror) { x.translate(720, 0); x.scale(-1, 1); }
-    x.drawImage(v, (720 - w) / 2, (1280 - t) / 2, w, t);
+    if (mirror) { x.translate(W, 0); x.scale(-1, 1); }
+    x.drawImage(v, (W - w) / 2, (H - t) / 2, w, t);
     x.restore();
   }
   x.drawImage(lapisUkiran, 0, 0);
 }
 
+document.head.append(h("style", {}, `
+@media (orientation:landscape) and (max-height:560px){
+  #app:has(.rekam){max-width:none;height:100dvh;min-height:0;padding:10px 16px;display:grid;grid-template-columns:minmax(0,1fr) 230px;grid-template-rows:repeat(7,auto) 1fr;align-content:start;gap:6px 14px}
+  #app:has(.rekam)>*{grid-column:2;margin:0}
+  #app:has(.rekam)>.rekam{grid-column:1;grid-row:1/-1;height:calc(100dvh - 20px);min-height:0}
+  #app:has(.rekam) h2{font-size:1.1rem;text-align:center}
+  #app:has(.rekam) .btn{padding:8px}
+}`));
+
 async function kameraVideo() {
   await Promise.all(["96px 'Pinyon Script'", "500 34px Cinzel"].map(f => document.fonts.load(f))).catch(() => {});
   await bungaBawah.decode().catch(() => {});
-  buatUkiran();
+  const lanskap = draft.arahVideo === "lanskap";
+  const [W, H] = lanskap ? [1280, 720] : [720, 1280];
+  buatUkiran(W, H);
   const v = h("video", { muted: true, playsInline: true });
-  const cv = h("canvas", { width: 720, height: 1280, style: "object-fit:contain" }), x = cv.getContext("2d");
+  const cv = h("canvas", { width: W, height: H, style: "object-fit:contain" }), x = cv.getContext("2d");
   const bisaBingkai = !!cv.captureStream;
   const badge = h("span", { className: "badge", style: "position:static;align-self:center" }, `maks ${C.maksVideoDetik} dtk`);
   const done = blob => { draft.media = blob; stopAll(); detail(); };
+  const arah = [["potret", "▯ Potret"], ["lanskap", "▭ Lanskap"]].map(([id, label]) =>
+    h("button", { type: "button", "aria-pressed": String(lanskap === (id === "lanskap")), onclick: () => { draft.arahVideo = id; stopAll(); kameraVideo(); } }, label));
   const rec = btn("⏺ Mulai Rekam", () => {
     if (recorder?.state === "recording") return recorder.stop();
     if (!stream || !v.videoWidth) return toast("Kamera belum siap");
     rec.textContent = "⏹ Selesai";
+    arah.forEach(t => t.disabled = true); // ukuran tidak boleh berubah saat merekam
     // yang direkam adalah canvas (video + bingkai) ditambah suara mikrofon
     const rekaman = bisaBingkai ? new MediaStream([...cv.captureStream(30).getVideoTracks(), ...stream.getAudioTracks()]) : stream;
     record(rekaman, ["video/mp4", "video/webm;codecs=vp8,opus", "video/webm"], C.maksVideoDetik,
@@ -628,7 +646,9 @@ async function kameraVideo() {
     if (f.size > 25e6 || !/mp4|webm|quicktime/.test(f.type)) return toast("Pilih video MP4/MOV/WebM maksimal 25 MB");
     done(f);
   });
-  show(back("#/"), h("h2", {}, "Rekam ucapan"), h("div", { className: "stage", style: "background:none" }, cv), badge, rec, fromFile);
+  const petunjuk = bisaBingkai && lanskap && h("p", { className: "miring" }, "Miringkan HP-mu ↻ (aktifkan rotasi layar)");
+  show(back("#/"), h("h2", {}, "Rekam ucapan"), bisaBingkai && h("div", { className: "arah" }, arah), petunjuk,
+    h("div", { className: "stage rekam", style: "background:none" }, cv), badge, rec, fromFile);
   const gambar = () => {
     if (!cv.isConnected) return;
     gambarVideo(x, v, draft.facing === "user");
