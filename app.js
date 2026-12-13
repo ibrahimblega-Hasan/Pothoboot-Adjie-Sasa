@@ -484,23 +484,61 @@ document.head.append(h("style", {}, `
 .momen-panah{font-size:1.8rem;color:#b8934a}
 `));
 
+document.head.append(h("style", {}, `
+#app:has(.geser){height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.geser-judul{font:400 2.6rem/1.1 "Great Vibes",cursive;color:#7a2634;text-align:center;margin:0}
+.geser-arah{align-self:center;display:flex;padding:4px;border-radius:999px;background:#ffffffb3;border:1px solid #c8a46766}
+.geser-arah button{border:0;background:none;border-radius:999px;padding:7px 22px;font:600 .85rem "Playfair Display",serif;color:#7a2634;cursor:pointer}
+.geser-arah button[aria-pressed=true]{background:#7a2634;color:#fff}
+.geser{--l:min(56vw,268px);position:relative;flex:1;min-height:0;display:flex;gap:6px;margin:0 -20px;padding:0 calc((100% + 40px - var(--l)) / 2);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.geser::-webkit-scrollbar{display:none}
+.geser-kartu{position:relative;flex:0 0 var(--l);scroll-snap-align:center;cursor:pointer;opacity:.45;transform:scale(.82);transition:transform .35s cubic-bezier(.22,.8,.24,1),opacity .35s}
+.geser-kartu.on{opacity:1;transform:none}
+.geser-kartu canvas{position:absolute;inset:0;margin:auto;max-width:calc(100% - 16px);max-height:calc(100% - 24px);border-radius:8px;box-shadow:0 10px 22px #3a2a2040}
+.geser-info{display:flex;align-items:center;justify-content:center;gap:12px}
+.geser-nama{margin:0;min-width:170px;text-align:center;font:600 1.05rem "Playfair Display",serif;color:#264432}
+.geser-panah{width:38px;height:38px;border-radius:50%;border:1px solid #c8a467;background:#ffffffb3;color:#7a2634;font-size:1.4rem;line-height:1;cursor:pointer}
+.geser-panah:disabled{opacity:.3}
+.geser-titik{display:flex;justify-content:center;gap:6px}
+.geser-titik i{width:7px;height:7px;border-radius:99px;background:#7a263440;transition:width .3s}
+.geser-titik i.on{width:20px;background:#7a2634}
+`));
+
 async function pilihBingkai() {
   await Promise.all(["110px 'Great Vibes'", "92px 'Pinyon Script'", "500 32px Cinzel", "700 100px 'Dancing Script'"].map(f => document.fonts.load(f))).catch(() => {});
   await Promise.all([bungaAtas, bungaBawah, ...stikerLucu, gambarStruk, gambarFilm, gambarTiket].map(i => i.decode().catch(() => {})));
-  const list = FRAMES.map(f => {
+  const kartu = FRAMES.map((f, i) => {
     ukur(f);
     const cv = h("canvas", { width: W, height: H }), x = cv.getContext("2d");
     x.fillStyle = "#c9b8a6"; x.fillRect(0, 0, W, H); drawFrame(x, f); f.stiker?.(x, 0);
-    const b = h("button", { type: "button", "aria-pressed": String(f === draft.frame), onclick: () => {
-      draft.frame = f;
-      list.forEach(o => o.setAttribute("aria-pressed", String(o === b)));
-    } }, cv, f.label);
-    return b;
+    return h("div", { className: "geser-kartu", role: "button", tabIndex: 0, "aria-label": f.label, onclick: () => ke(i) }, cv);
   });
-  const arah = [["potret", "▯ Potret"], ["lanskap", "▭ Lanskap"]].map(([id, label]) =>
+  const geser = h("div", { className: "geser" }, kartu);
+  const nama = h("p", { className: "geser-nama", "aria-live": "polite" });
+  const titik = h("div", { className: "geser-titik", "aria-hidden": "true" }, FRAMES.map(() => h("i")));
+  let aktif = Math.max(0, FRAMES.indexOf(draft.frame));
+  const tandai = i => {
+    aktif = i; draft.frame = FRAMES[i];
+    nama.textContent = FRAMES[i].label;
+    kartu.forEach((k, n) => k.classList.toggle("on", n === i));
+    [...titik.children].forEach((t, n) => t.classList.toggle("on", n === i));
+    mundur.disabled = i === 0; maju.disabled = i === FRAMES.length - 1;
+  };
+  const posisi = i => kartu[i].offsetLeft - (geser.clientWidth - kartu[i].clientWidth) / 2;
+  const ke = i => geser.scrollTo({ left: posisi(Math.max(0, Math.min(i, FRAMES.length - 1))), behavior: "smooth" });
+  const panah = (teks, label, arahnya) => h("button", { type: "button", className: "geser-panah", "aria-label": label, onclick: () => ke(aktif + arahnya) }, teks);
+  const mundur = panah("‹", "Bingkai sebelumnya", -1), maju = panah("›", "Bingkai berikutnya", 1);
+  geser.addEventListener("scroll", () => {
+    const tengah = geser.scrollLeft + geser.clientWidth / 2;
+    const jarak = kartu.map(k => Math.abs(k.offsetLeft + k.clientWidth / 2 - tengah));
+    const i = jarak.indexOf(Math.min(...jarak));
+    if (i !== aktif) tandai(i);
+  }, { passive: true });
+  const arah = [["potret", "Potret"], ["lanskap", "Lanskap"]].map(([id, label]) =>
     h("button", { type: "button", "aria-pressed": String(tegak() === (id === "potret")), onclick: () => { draft.arah = id; pilihBingkai(); } }, label));
-  show(back("#/"), h("h2", {}, "Pilih bingkai"), h("div", { className: "arah" }, arah),
-    h("div", { className: "frames" }, list), btn("Lanjut", kameraFoto));
+  show(back("#/"), h("h2", { className: "geser-judul" }, "Pilih Bingkai"), h("div", { className: "geser-arah" }, arah),
+    geser, h("div", { className: "geser-info" }, mundur, nama, maju), titik, btn("Pakai Bingkai Ini", kameraFoto));
+  geser.scrollLeft = posisi(aktif); tandai(aktif);
 }
 
 async function openCamera(audio) {
