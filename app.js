@@ -910,7 +910,7 @@ function voiceNote() {
   const kanvas = () => h("canvas", { width: 480, height: 72 });
   const awal = () => {
     draft.audio = null;
-    wadah.replaceChildren(btn("🎙️ Rekam Voice Note", mulai, "ghost"));
+    wadah.replaceChildren(btn("🎙️ Rekam Voice Note (opsional)", mulai, "ghost"));
   };
   async function mulai() {
     try {
@@ -986,7 +986,7 @@ function detail() {
     : draft.type === "video" ? h("video", { className: "media", controls: true, playsInline: true, src: URL.createObjectURL(draft.media) })
     : h("div", { className: "card" }, draft.message);
   const name = h("input", { maxLength: 60, placeholder: "Namamu (wajib)", autocomplete: "name", value: guest });
-  const caption = draft.type !== "wishes" && h("input", { maxLength: 500, placeholder: "Tulis ucapan & doa" });
+  const caption = draft.type !== "wishes" && h("input", { maxLength: 500, placeholder: "Tulis ucapan & doa (opsional)" });
   const send = btn("Unggah Momen", async () => {
     if (!name.value.trim()) return toast("Isi namamu dulu ya");
     if (recorder && recorder.state !== "inactive") return toast("Selesaikan voice note dulu");
@@ -1029,12 +1029,13 @@ function full(r) {
     btn("Tutup", () => d.close()));
   document.body.append(d); d.showModal();
 }
+document.head.append(h("style", {}, `.card>strong{display:block;margin-top:8px;font-size:1.05rem}.card>strong+p{margin:2px 0 0}`));
 function card(r) {
   return h("button", { className: "card", type: "button", onclick: () => full(r) },
     r.type === "photo" && h("img", { className: "media", src: r.mediaUrl, alt: "", loading: "lazy" }),
     r.type === "video" && h("video", { className: "media", src: r.mediaUrl + "#t=0.1", muted: true, playsInline: true, preload: "metadata" }),
-    r.message && h("p", {}, r.message),
     h("strong", {}, `${r.type === "video" ? "▶ " : ""}${r.audioUrl ? "🎙️ " : ""}${r.guest_name}`),
+    r.message && h("p", {}, r.message),
     r.visibility === "private" && h("small", {}, " (privat)"));
 }
 async function galeri(view, all) {
