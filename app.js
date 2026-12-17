@@ -1129,15 +1129,50 @@ function sukses() {
 }
 
 /* ---------- Galeri ---------- */
+document.head.append(h("style", {}, `
+dialog.fv{width:min(430px,94vw);max-height:92dvh;padding:0;border-radius:24px;overflow:hidden;background:#fbf6ec;color:#3a1018;box-shadow:0 24px 60px #2a070d80,0 0 0 1px #d4af6655;animation:fvMasuk .4s cubic-bezier(.22,.8,.24,1)}
+dialog.fv[open]{display:flex;flex-direction:column;gap:0}
+dialog.fv::backdrop{background:#2a070d99;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.fv-dalam{overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column}
+.fv-dalam::-webkit-scrollbar{display:none}
+.fv-kepala{display:flex;align-items:center;gap:12px;padding:14px 14px 12px 16px}
+.fv-avatar{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#8e2138,#5f0f22);color:#fff;font:600 1.1rem "Playfair Display",Georgia,serif;box-shadow:0 0 0 2px #fbf6ec,0 0 0 3.5px #d4af66}
+.fv-kepala>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.fv-kepala strong{font:600 1.05rem "Playfair Display",Georgia,serif;color:#3a1018;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fv-kepala small{font:500 .62rem "Cinzel",Georgia,serif;letter-spacing:3px;color:#a98443;text-transform:uppercase}
+.fv-tutup{flex:none;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:#7a263414;color:#7a2634;cursor:pointer;display:grid;place-items:center}
+.fv-tutup svg{width:18px;height:18px}
+.fv-media{position:relative;display:flex;justify-content:center;background:#1a0d10;overflow:hidden;isolation:isolate;flex:none}
+.fv-media::before{content:"";position:absolute;inset:-20px;background:var(--bg) center/cover;filter:blur(22px) brightness(.7);z-index:-1}
+.fv-media.vid::before{display:none}
+.fv-media img,.fv-media video{display:block;max-width:100%;max-height:46dvh;width:auto;height:auto;object-fit:contain}
+.fv-suara{display:flex;align-items:center;gap:10px;margin:14px 16px 0;padding:8px 12px;border-radius:999px;background:#7a263410;border:1px solid #d4af6666}
+.fv-suara span{font-size:.8rem;white-space:nowrap;color:#7a2634}
+.fv-suara audio{flex:1;min-width:0;height:34px}
+.fv-isi{margin:14px 20px 0;font:italic 500 1.3rem/1.4 "Cormorant","Cormorant Garamond",Georgia,serif;color:#3a1018;white-space:pre-wrap;overflow-wrap:anywhere}
+.fv-isi::before{content:"“";color:#d4af66;margin-right:2px}.fv-isi::after{content:"”";color:#d4af66;margin-left:2px}
+.fv-unduh{display:flex;align-items:center;justify-content:center;gap:8px;margin:16px 16px calc(16px + env(safe-area-inset-bottom));padding:13px;border-radius:999px;text-decoration:none;color:#fff;font:600 .95rem "Playfair Display",Georgia,serif;background:linear-gradient(180deg,#9a2c44,#6a1428);box-shadow:inset 0 1px 1px #ffffff55,0 8px 18px #6a142845}
+.fv-unduh svg{width:20px;height:20px}
+@keyframes fvMasuk{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){dialog.fv{animation:none}}
+`));
 function full(r) {
-  const d = h("dialog", { onclose: () => d.remove() },
-    r.type === "photo" && h("img", { className: "media", src: r.mediaUrl, alt: "Foto dari " + r.guest_name }),
-    r.type === "video" && h("video", { className: "media", src: r.mediaUrl, controls: true, playsInline: true }),
-    h("h3", {}, r.guest_name), r.message && h("p", {}, r.message),
-    r.audioUrl && h("audio", { controls: true, src: r.audioUrl }),
-    r.mediaUrl && h("a", { className: "btn ghost", download: "kenangan",
-      href: Store.live ? r.mediaUrl + "&download=" : r.mediaUrl }, r.type === "photo" ? "⬇ Unduh Foto" : "⬇ Unduh Video"),
-    btn("Tutup", () => d.close()));
+  const nama = r.guest_name || "Tamu";
+  const media = (r.type === "photo" || r.type === "video") && h("div", { className: "fv-media" + (r.type === "video" ? " vid" : "") },
+    r.type === "photo" ? h("img", { src: r.mediaUrl, alt: "Foto dari " + nama })
+      : h("video", { src: r.mediaUrl, controls: true, playsInline: true }));
+  if (media && r.type === "photo") media.style.setProperty("--bg", `url("${r.mediaUrl}")`);
+  const d = h("dialog", { className: "fv", onclose: () => d.remove(), onclick: e => { if (e.target === d) d.close(); } },
+    h("div", { className: "fv-dalam" },
+      h("div", { className: "fv-kepala" },
+        h("span", { className: "fv-avatar", "aria-hidden": "true" }, nama[0].toUpperCase()),
+        h("div", {}, h("strong", {}, nama), h("small", {}, "Wedding Memories")),
+        h("button", { type: "button", className: "fv-tutup", "aria-label": "Tutup", onclick: () => d.close() }, svgKamera('<path d="M6 6l12 12M18 6L6 18"/>'))),
+      media,
+      r.audioUrl && h("div", { className: "fv-suara" }, h("span", {}, "🎙️ Pesan suara"), h("audio", { controls: true, src: r.audioUrl })),
+      r.message && h("p", { className: "fv-isi" }, r.message),
+      r.mediaUrl && h("a", { className: "fv-unduh", download: "kenangan", href: Store.live ? r.mediaUrl + "&download=" : r.mediaUrl },
+        svgKamera('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'), r.type === "photo" ? "Simpan Foto" : "Simpan Video"))); 
   document.body.append(d); d.showModal();
 }
 document.head.append(h("style", {}, `.card>strong{display:block;margin-top:8px;font-size:1.05rem}.card>strong+p{margin:2px 0 0}`));
