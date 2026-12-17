@@ -55,6 +55,80 @@ document.head.append(h("style", {}, `
 @media (prefers-reduced-motion:reduce){.pembuka .amplop{animation:none}}
 `));
 
+/* ---------- Amplop marun dengan bunga sakura (digambar lewat kode, tanpa berkas gambar) ---------- */
+const svgUri = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
+const SAKURA_DEFS = `<defs>
+<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-34"><stop offset="0" stop-color="#e0446c"/><stop offset=".25" stop-color="#f6a3b7"/><stop offset=".6" stop-color="#fcd6df"/><stop offset="1" stop-color="#fff8fa"/></linearGradient>
+<g id="b">${[0, 72, 144, 216, 288].map(r => `<g transform="rotate(${r})"><path d="M0 0C-16-4-20-24-9-33L0-27.5L9-33C20-24 16-4 0 0Z" fill="url(#g)" stroke="#f0a3b6" stroke-width=".6"/><circle cx="-5" cy="-17" r=".8" fill="#fff" opacity=".9"/><circle cx="6" cy="-21" r=".7" fill="#fff" opacity=".9"/><circle cx="0" cy="-27" r=".7" fill="#fff" opacity=".9"/><circle cx="-8" cy="-26" r=".6" fill="#fff" opacity=".9"/></g>`).join("")}
+${Array.from({ length: 10 }, (_, n) => { const r = n * 36 + 8, p = n % 2 ? 12 : 16; return `<g transform="rotate(${r})"><path d="M0 0L0-${p}" stroke="#d02a52" stroke-width=".8"/><circle cy="-${p + .6}" r="1.5" fill="#b5163f"/></g>`; }).join("")}
+<circle r="4.6" fill="#c81e48"/><circle r="2.6" fill="#8f1233"/></g>
+<path id="k" d="M0 0C-16-4-20-24-9-33L0-27.5L9-33C20-24 16-4 0 0Z" fill="url(#g)" stroke="#f0a3b6" stroke-width=".6"/>
+</defs>`;
+const ranting = (d, w) => `<path d="${d}" fill="none" stroke="#4b2626" stroke-width="${w}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#8a4f4f" stroke-width="${w * .22}" stroke-linecap="round" transform="translate(-.6 -.8)"/>`;
+const mekar = list => list.map(([x, y, s, r]) => `<use href="#b" transform="translate(${x} ${y}) rotate(${r}) scale(${s})"/>`).join("");
+const kuncup = list => list.map(([x, y, s, r]) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><ellipse cy="-9" rx="6.2" ry="10" fill="#e85a85"/><ellipse cy="-11" rx="3.6" ry="6.5" fill="#f9a8bd"/></g>`).join("");
+const daunMerah = list => list.map(([x, y, s, r]) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s * 1.5})"><path d="M0 0C6-9 20-11 30-1C21 10 7 9 0 0Z" fill="#c1272d" stroke="#8f1620" stroke-width=".6"/><path d="M1 0L27-1" stroke="#f0786f" stroke-width=".6" opacity=".7"/></g>`).join("");
+// ranting sakura untuk pojok halaman
+const SAKURA_POJOK = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 360 360">${SAKURA_DEFS}
+${ranting("M-10 40C60 28 125 70 178 122C222 165 275 172 335 205", 9)}${ranting("M92 52C108 95 92 135 112 178", 5)}${ranting("M178 122C186 82 228 58 276 66", 5)}${ranting("M232 160C240 196 232 226 252 262", 4)}${ranting("M60 38C66 18 80 8 98 4", 3)}
+${daunMerah([[150, 100, 1.1, -40], [205, 150, 1, 30], [290, 190, 1, -20], [75, 56, 1, -60], [240, 72, .9, -30], [100, 176, .9, 70], [250, 252, .8, 60], [30, 40, .9, 160]])}
+${kuncup([[40, 34, .8, -70], [136, 60, .9, 20], [276, 118, .8, 120], [250, 262, .8, 160], [112, 182, .8, 170]])}
+${mekar([[58, 44, 1.05, 10], [118, 76, .95, 40], [180, 120, 1.25, 75], [100, 150, .8, 20], [250, 168, 1, 130], [320, 202, .85, 20], [272, 68, 1, 200], [226, 96, .7, 90], [98, 6, .8, 15], [250, 240, .8, 60], [130, 120, .6, 150]])}</svg>`;
+const SAKURA_KARTU = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 130">${SAKURA_DEFS}
+${ranting("M-6 16C40 12 80 36 120 70", 5)}${ranting("M70 30C84 14 104 10 124 14", 3)}
+${kuncup([[30, 14, .6, -60], [124, 70, .6, 150]])}${mekar([[28, 16, .85, 0], [66, 32, .7, 40], [112, 18, .8, 20], [118, 70, .9, 70], [88, 54, .55, 110]])}</svg>`;
+const KELOPAK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -36 24 38">${SAKURA_DEFS}<use href="#k"/></svg>`;
+// tekstur kertas: butiran halus, bercak noda, dan bintik, dibuat dengan filter SVG
+const TEKSTUR = (w, t, klip, o = {}) => {
+  const { butir = .5, bercak = .3, terang = .22, bintik = .4, serat = 0, seed = 3, gelap = ".16 .03 .06", pucat = "1 .85 .8" } = o;
+  const f = (id, freq, oct, sd, warna, a, b) => { const [r, g, bl] = warna.split(" "); return `<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${t}"><feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="${oct}" seed="${sd}"/><feColorMatrix values="0 0 0 0 ${r} 0 0 0 0 ${g} 0 0 0 0 ${bl} ${a} 0 0 0 ${b}"/></filter>`; };
+  return `<defs><clipPath id="k">${klip}</clipPath>${f("n1", ".9", 3, seed, gelap, 1.8, -.78)}${f("n2", ".012", 3, seed + 4, gelap, 2.6, -1.1)}${f("n3", ".02", 3, seed + 9, pucat, 2.6, -1.25)}${f("n4", ".32", 1, seed + 2, gelap, 10, -7.1)}${f("n5", "1.1 .05", 2, seed + 6, pucat, 3.4, -1.6)}</defs>
+<g clip-path="url(#k)"><rect width="${w}" height="${t}" filter="url(#n1)" opacity="${butir}"/><rect width="${w}" height="${t}" filter="url(#n2)" opacity="${bercak}"/><rect width="${w}" height="${t}" filter="url(#n3)" opacity="${terang}"/><rect width="${w}" height="${t}" filter="url(#n4)" opacity="${bintik}"/><rect width="${w}" height="${t}" filter="url(#n5)" opacity="${serat}"/></g>`;
+};
+const KLIP_DEPAN = '<path d="M0 0L150 117L0 200Z"/><path d="M300 0L150 117L300 200Z"/><path d="M0 200L150 91L300 200Z"/>';
+const AMPLOP_DEPAN = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" preserveAspectRatio="none"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a0c1a"/><stop offset=".55" stop-color="#661329"/><stop offset="1" stop-color="#480b19"/></linearGradient><linearGradient id="d" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#6f1630"/><stop offset="1" stop-color="#8a213b"/></linearGradient></defs>
+<path d="M0 0L150 117L0 200Z" fill="url(#a)"/><path d="M300 0L150 117L300 200Z" fill="url(#a)"/><path d="M300 0L150 117L300 200Z" fill="#3d0914" opacity=".4"/>
+<path d="M0 200L150 91L300 200Z" fill="#1e0307" opacity=".4" transform="translate(0 -4)"/><path d="M0 200L150 91L300 200Z" fill="url(#d)"/>
+${TEKSTUR(300, 200, KLIP_DEPAN, { seed: 5, butir: .42, bercak: .17, terang: .1, bintik: .22, serat: .03 })}
+<path d="M0 200L150 91L300 200" fill="none" stroke="#1e0307" stroke-width="2.2" opacity=".35" transform="translate(0 1.4)"/><path d="M0 200L150 91L300 200" fill="none" stroke="#e9a1b1" stroke-width=".9" opacity=".3"/>
+<path d="M0 0L150 117L300 0" fill="none" stroke="#1e0307" stroke-width="1.6" opacity=".25" transform="translate(0 1.6)"/><path d="M0 0L150 117L300 0" fill="none" stroke="#e9a1b1" stroke-width=".7" opacity=".2"/></svg>`;
+const AMPLOP_TUTUP = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 128" preserveAspectRatio="none"><defs><linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8e2038"/><stop offset=".7" stop-color="#721428"/><stop offset="1" stop-color="#5f0f22"/></linearGradient></defs>
+<path d="M0 0H300L150 126Z" fill="#1e0307" opacity=".3"/><path d="M0 0H300L150 119Z" fill="url(#t)"/>
+${TEKSTUR(300, 128, '<path d="M0 0H300L150 119Z"/>', { seed: 11, butir: .42, bercak: .17, terang: .1, bintik: .22, serat: .03 })}
+<path d="M0 0L150 119L300 0" fill="none" stroke="#1e0307" stroke-width="2" opacity=".3" transform="translate(0 1.4)"/><path d="M0 0L150 119L300 0" fill="none" stroke="#e9a1b1" stroke-width=".9" opacity=".3"/></svg>`;
+// bagian dalam amplop: motif berlian halus
+const AMPLOP_DALAM = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f0a16"/><stop offset="1" stop-color="#2c060f"/></linearGradient><pattern id="p" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M7 1L13 7L7 13L1 7Z" fill="none" stroke="#e9a1b1" stroke-opacity=".09" stroke-width=".7"/></pattern></defs><rect width="300" height="200" fill="url(#g)"/><rect width="300" height="200" fill="url(#p)"/>${TEKSTUR(300, 200, '<rect width="300" height="200"/>', { seed: 21, butir: .35, bercak: .25, bintik: .25 })}</svg>`;
+// segel lilin emas dengan tepi tidak rata
+const SEGEL = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="w" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="#fbeab9"/><stop offset=".5" stop-color="#e1c07a"/><stop offset="1" stop-color="#b28a3f"/></radialGradient><filter id="e" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="11"/></filter><filter id="m"><feGaussianBlur stdDeviation=".6"/></filter></defs>
+<g filter="url(#e)"><circle cx="50" cy="50" r="40" fill="url(#w)"/><circle cx="20" cy="66" r="8" fill="#c9a251"/><circle cx="82" cy="30" r="6" fill="#d8b76c"/><circle cx="76" cy="80" r="7" fill="#bf9a4a"/></g>
+<circle cx="50" cy="50" r="31" fill="none" stroke="#8c6a2c" stroke-opacity=".5" stroke-width="2" transform="translate(-1 -1)" filter="url(#m)"/><circle cx="50" cy="50" r="31" fill="none" stroke="#fff3cc" stroke-opacity=".8" stroke-width="1.6" transform="translate(1 1)" filter="url(#m)"/>
+<path d="M22 38C28 22 44 14 62 16" fill="none" stroke="#fff8e0" stroke-opacity=".7" stroke-width="3" stroke-linecap="round" filter="url(#m)"/></svg>`;
+// kertas kartu: putih polos dengan butiran sangat halus
+const KERTAS_KARTU = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 220" preserveAspectRatio="none"><rect width="300" height="220" fill="#fffdfa"/>${TEKSTUR(300, 220, '<rect width="300" height="220"/>', { seed: 31, gelap: ".5 .4 .35", pucat: "1 1 1", butir: .16, bercak: .07, terang: 0, bintik: .12 })}</svg>`;
+
+document.head.append(h("style", {}, `
+.pembuka{background:${svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180"><filter id="n" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="4" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .4 0 0 0 0 .34 0 0 0 0 .26 1.4 0 0 0 -.62"/></filter><rect width="180" height="180" filter="url(#n)" opacity=".28"/></svg>`)},radial-gradient(circle at 50% 45%,#fffdf8,#f8f2e6 60%,#f1e8d6);gap:30px}
+.pembuka::before,.pembuka::after{content:"";position:absolute;width:min(74vw,320px);aspect-ratio:1;background:${svgUri(SAKURA_POJOK)} center/contain no-repeat;color:inherit;text-shadow:none;letter-spacing:0;font-size:0;pointer-events:none}
+.pembuka::before{top:0;left:0}
+.pembuka::after{bottom:0;right:0;left:auto;top:auto;width:min(42vw,170px);transform:rotate(180deg)}
+.pembuka .hint{position:relative;z-index:2;text-shadow:0 0 8px #fff,0 0 8px #fff;color:#7a2634;font:italic 500 1.2rem "Cormorant",Georgia,serif;letter-spacing:1px}
+.pembuka .amplop{width:min(330px,86vw)}
+.pembuka .a-belakang{background:${svgUri(AMPLOP_DALAM)} center/100% 100%;border-radius:4px;box-shadow:0 20px 34px #43101a66,0 2px 4px #43101a80}
+.pembuka .a-depan{clip-path:none;background:${svgUri(AMPLOP_DEPAN)} center/100% 100% no-repeat}
+.pembuka .a-depan::after{content:none}
+.pembuka .a-tutup{clip-path:none;height:64%;background:${svgUri(AMPLOP_TUTUP)} center/100% 100% no-repeat}
+.pembuka .a-segel{width:84px;height:84px;left:calc(50% - 42px);top:calc(60% - 46px);font:600 1.15rem "Cinzel",Georgia,serif;letter-spacing:1px;color:#8a6a2c;border:0;background:${svgUri(SEGEL)} center/contain no-repeat;filter:drop-shadow(0 5px 5px #2a070d99);text-shadow:0 1px 0 #fff3cc,0 -1px 1px #6d4f1c}
+.pembuka .a-kartu{left:8%;right:8%;top:5%;height:95%;gap:7px;border:0;border-radius:3px;outline:0;overflow:hidden;color:#a8202f;background:${svgUri(KERTAS_KARTU)} center/100% 100%;box-shadow:0 3px 8px #2a070d55,0 0 0 1px #2a070d14}
+.pembuka .a-skrip{font:400 2.4rem/1.1 "Pinyon Script","Great Vibes",cursive;color:#b0202f;white-space:nowrap}
+.pembuka .a-huruf{font:500 .82rem "Cinzel",Georgia,serif;letter-spacing:4px;color:#a8202f;text-transform:uppercase;white-space:nowrap}
+.pembuka .a-kartu .a-kecil{font:500 .66rem "Cinzel",Georgia,serif;letter-spacing:3px;color:#a8202f}
+.pembuka.open .a-kartu{transform:translateY(-86%) scale(1.08)}
+.pembuka.open .amplop{transform:translateY(70px)}
+.kelopak{position:absolute;top:-30px;left:var(--x);width:var(--s);aspect-ratio:24/38;background:${svgUri(KELOPAK)} center/contain no-repeat;pointer-events:none;animation:kelopak var(--d) linear var(--t) infinite}
+@keyframes kelopak{0%{transform:translate(0,0) rotate(0);opacity:0}10%{opacity:.9}50%{transform:translate(30px,52dvh) rotate(200deg)}100%{transform:translate(-20px,108dvh) rotate(420deg);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.kelopak{display:none}}
+`));
+
 /* ---------- Pembuka amplop ---------- */
 function envelope() {
   const inisial = C.nama.split("&").map(s => s.trim()[0]).join(" & ");
@@ -66,9 +140,14 @@ function envelope() {
   };
   const amplop = h("button", { type: "button", className: "amplop", "aria-label": "Buka undangan", onclick: buka },
     el("a-belakang"),
-    el("a-kartu", el("a-kecil", "HAPPY WEDDING"), el("a-nama", C.nama), el("a-kecil", C.tanggal || "❦")),
+    el("a-kartu", el("a-skrip", "Happy Wedding"), el("a-huruf", C.nama), el("a-kecil", C.tanggal || "")),
     el("a-depan"), el("a-tutup"), el("a-segel", inisial));
-  const box = h("div", { className: "intro pembuka" }, amplop, h("p", { className: "hint" }, "Sentuh untuk membuka"));
+  const kelopak = Array.from({ length: 12 }, (_, i) => {
+    const k = h("i", { className: "kelopak", "aria-hidden": "true" });
+    k.style.cssText = `--x:${(i * 83) % 100}%;--s:${12 + (i * 5) % 10}px;--d:${9 + (i * 3) % 6}s;--t:-${(i * 1.9) % 12}s`;
+    return k;
+  });
+  const box = h("div", { className: "intro pembuka" }, ...kelopak, amplop, h("p", { className: "hint" }, "Sentuh untuk membuka"));
   document.body.append(box);
 }
 
