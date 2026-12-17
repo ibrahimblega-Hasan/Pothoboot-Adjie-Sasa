@@ -1217,6 +1217,19 @@ document.head.append(gayaHalaman, h("style", {}, `
 .cp-tips{margin:14px 18px 0;font-size:.78rem;line-height:1.5;color:#6f5a50}
 button.fv-unduh{border:0;cursor:pointer;margin:16px 16px calc(16px + env(safe-area-inset-bottom));width:calc(100% - 32px);position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2}
 `));
+function jalankanCetak(r, st) {
+  const [w0, t0] = KERTAS[st.ukuran], [w, t] = st.arah === "datar" ? [t0, w0] : [w0, t0];
+  gayaHalaman.textContent = `@page{size:${w}mm ${t}mm;margin:0}`;
+  document.getElementById("cetak")?.remove();
+  const wadah = h("div", { id: "cetak", className: st.isi === "penuh" ? "penuh" : "" },
+    ...Array.from({ length: st.salinan }, () => h("div", { className: "sel" }, h("img", { src: r.mediaUrl, alt: "" }))));
+  document.body.append(wadah);
+  return new Promise(selesai => {
+    const bersih = () => { wadah.remove(); removeEventListener("afterprint", bersih); selesai(); };
+    addEventListener("afterprint", bersih);
+    Promise.all([...wadah.querySelectorAll("img")].map(i => i.decode().catch(() => {}))).then(() => setTimeout(() => { print(); setTimeout(selesai, 3000); }, 60));
+  });
+}
 async function cetakFoto(r) {
   const img = new Image();
   img.src = r.mediaUrl;
@@ -1236,17 +1249,7 @@ async function cetakFoto(r) {
   };
   const pilih = (k, daftar) => h("div", { className: "cp-chips", "data-k": k }, daftar.map(([v, teks, kecil]) =>
     h("button", { type: "button", "data-v": String(v), onclick: () => { st[k] = typeof daftar[0][0] === "number" ? +v : v; refresh(); } }, teks, kecil && h("small", {}, kecil))));
-  const cetak = async () => {
-    const [w, t] = ukuranKertas();
-    gayaHalaman.textContent = `@page{size:${w}mm ${t}mm;margin:0}`;
-    document.getElementById("cetak")?.remove();
-    const wadah = h("div", { id: "cetak", className: st.isi === "penuh" ? "penuh" : "" }, ...sel());
-    document.body.append(wadah);
-    const bersih = () => { wadah.remove(); removeEventListener("afterprint", bersih); };
-    addEventListener("afterprint", bersih);
-    await Promise.all([...wadah.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
-    setTimeout(() => print(), 60);
-  };
+  const cetak = () => jalankanCetak(r, st);
   const d = h("dialog", { className: "fv", onclose: () => d.remove(), onclick: e => { if (e.target === d) d.close(); } },
     h("div", { className: "fv-dalam" },
       h("div", { className: "fv-kepala" },
@@ -1444,8 +1447,127 @@ galeri = lacak("galeri", galeri);
 pengantin = lacak("pengantin", pengantin);
 qr = lacak("qr", qr);
 
+/* ---------- Halaman petugas: foto terbaru + cetak cepat ---------- */
+const SETELAN_AWAL = { ukuran: "4R", isi: "utuh", kembar: true, otomatis: false };
+const bacaSetelan = () => { try { return { ...SETELAN_AWAL, ...JSON.parse(localStorage.getItem("setelanCetak") || "{}") }; } catch { return { ...SETELAN_AWAL }; } };
+const simpanSetelan = s => { try { localStorage.setItem("setelanCetak", JSON.stringify(s)); } catch {} };
+const bacaDicetak = () => { try { return JSON.parse(localStorage.getItem("sudahDicetak") || "{}"); } catch { return {}; } };
+const catatDicetak = id => { const d = bacaDicetak(); d[id] = (d[id] || 0) + 1; try { localStorage.setItem("sudahDicetak", JSON.stringify(d)); } catch {} };
+const lalu = iso => {
+  const s = (Date.now() - new Date(iso)) / 1000;
+  return s < 60 ? "baru saja" : s < 3600 ? Math.floor(s / 60) + " mnt lalu" : s < 86400 ? Math.floor(s / 3600) + " jam lalu"
+    : new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+};
+async function cetakCepat(r) {
+  const img = new Image();
+  img.src = r.mediaUrl;
+  try { await img.decode(); } catch { toast("Foto belum bisa dimuat"); return false; }
+  const set = bacaSetelan(), rasio = img.naturalWidth / img.naturalHeight;
+  await jalankanCetak(r, { ukuran: set.ukuran, arah: rasio >= 1 ? "datar" : "tegak", isi: set.isi, salinan: set.kembar && rasio < .55 ? 2 : 1 });
+  catatDicetak(r.id);
+  return true;
+}
+document.head.append(h("style", {}, `
+#app:has(.pt-grid){max-width:920px}
+.pt-set{display:grid;gap:10px;padding:12px 14px;border-radius:16px;background:#ffffffa6;border:1px solid #d4af6666;margin-bottom:12px}
+.pt-baris{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pt-baris>span{min-width:92px;font:500 .62rem "Cinzel",Georgia,serif;letter-spacing:3px;color:#a98443;text-transform:uppercase}
+.pt-chips{display:flex;gap:6px;flex-wrap:wrap}
+.pt-chips button{padding:7px 14px;border-radius:999px;border:1px solid #d4af66;background:#fffdf8;color:#7a2634;font:600 .85rem "Playfair Display",Georgia,serif;cursor:pointer}
+.pt-chips button[aria-pressed=true]{background:#7a2634;border-color:#7a2634;color:#fff}
+.pt-status{margin:0 0 10px;text-align:center;font-size:.8rem;color:#6f5a50}
+.pt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.pt-grid[data-filter=belum] .pt-kartu[data-dicetak="1"]{display:none}
+.pt-kartu{display:flex;flex-direction:column;overflow:hidden;border-radius:16px;background:#fffdf8;border:1px solid #d4af6655;box-shadow:0 6px 14px #2a070d1f}
+.pt-kartu.baru{animation:ptBaru 1.6s ease-out 2}
+@keyframes ptBaru{0%,100%{box-shadow:0 6px 14px #2a070d1f}50%{box-shadow:0 0 0 3px #d4af66,0 8px 20px #d4af6688}}
+.pt-foto{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;padding:0;border:0;background:#efe5d5;cursor:pointer}
+.pt-foto img{max-width:100%;max-height:100%;object-fit:contain}
+.pt-lencana{position:absolute;top:8px;left:8px;padding:2px 9px;border-radius:999px;background:#7a2634;color:#fff;font:700 .66rem sans-serif;letter-spacing:1px}
+.pt-lencana:empty{display:none}.pt-lencana.ok{background:#2f7a4a}
+.pt-info{padding:10px 12px 2px}
+.pt-info strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 .95rem "Playfair Display",Georgia,serif;color:#3a1018}
+.pt-info small{color:#8a6a5a}
+.pt-aksi{display:flex;gap:6px;padding:8px 12px 12px}
+.pt-cetak{flex:1;min-width:0;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 6px;border:0;border-radius:999px;background:linear-gradient(180deg,#9a2c44,#6a1428);color:#fff;font:600 .88rem "Playfair Display",Georgia,serif;cursor:pointer}
+.pt-cetak svg{width:18px;height:18px}.pt-cetak:disabled{opacity:.5}
+.pt-atur{padding:10px 12px;border-radius:999px;border:1.5px solid #8e2138;background:none;color:#7a2634;font:600 .85rem "Playfair Display",Georgia,serif;cursor:pointer}
+.pt-kosong{grid-column:1/-1;padding:30px 10px;text-align:center;color:#8a6a5a}
+`));
+async function petugas() {
+  const mine = run, set = bacaSetelan(), baris = new Map();
+  let pertama = true, urlSegar = Date.now(), antrean = Promise.resolve(), pengulang;
+  const grid = h("div", { className: "pt-grid", "data-filter": "semua" });
+  const status = h("p", { className: "pt-status" }, "Memuat…");
+  const chips = (k, daftar) => {
+    const g = h("div", { className: "pt-chips" }, daftar.map(([v, teks]) => h("button", { type: "button", "data-v": String(v),
+      onclick: () => { if (k === "filter") grid.dataset.filter = v; else { set[k] = v; simpanSetelan(set); } tandai(); } }, teks)));
+    const tandai = () => [...g.children].forEach(b => b.setAttribute("aria-pressed", String(String(k === "filter" ? grid.dataset.filter : set[k]) === b.dataset.v)));
+    tandai();
+    return g;
+  };
+  const segar = id => {
+    const b = baris.get(id), n = bacaDicetak()[id] || 0;
+    b.lencana.textContent = n ? "✓ Dicetak" + (n > 1 ? " ×" + n : "") : b.el.classList.contains("baru") ? "BARU" : "";
+    b.lencana.className = "pt-lencana" + (n ? " ok" : "");
+    b.el.dataset.dicetak = n ? "1" : "0";
+    b.waktu.textContent = lalu(b.r.created_at);
+    b.tCetak.lastChild.textContent = n ? "Cetak lagi" : "Cetak";
+  };
+  const cetakKartu = async id => {
+    const b = baris.get(id);
+    b.tCetak.disabled = true;
+    try { await cetakCepat(b.r); } finally { b.tCetak.disabled = false; segar(id); }
+  };
+  const antre = r => { antrean = antrean.then(() => cetakKartu(r.id)).catch(() => {}); };
+  const buatKartu = (r, baru) => {
+    const waktu = h("small", {}), lencana = h("span", { className: "pt-lencana" });
+    const tCetak = h("button", { type: "button", className: "pt-cetak", onclick: () => cetakKartu(r.id) }, svgKamera(IKON_PRINTER), "Cetak");
+    const el = h("div", { className: "pt-kartu" + (baru ? " baru" : "") },
+      h("button", { type: "button", className: "pt-foto", "aria-label": "Lihat foto " + r.guest_name, onclick: () => full(baris.get(r.id).r) },
+        h("img", { src: r.mediaUrl, alt: "", loading: "lazy" }), lencana),
+      h("div", { className: "pt-info" }, h("strong", {}, r.guest_name), waktu),
+      h("div", { className: "pt-aksi" }, tCetak, h("button", { type: "button", className: "pt-atur", onclick: () => cetakFoto(baris.get(r.id).r) }, "Atur")));
+    baris.set(r.id, { r, el, waktu, lencana, tCetak });
+    segar(r.id);
+    return el;
+  };
+  const muat = async () => {
+    if (mine !== run || location.hash !== "#/petugas") return clearInterval(pengulang);
+    try {
+      const rows = (await Store.list(false)).filter(r => r.type === "photo");
+      if (mine !== run) return;
+      const segarUrl = Date.now() - urlSegar > 20 * 60e3;
+      if (segarUrl) urlSegar = Date.now();
+      const baruAda = [];
+      rows.slice().reverse().forEach(r => {
+        const ada = baris.get(r.id);
+        if (ada) { ada.r = r; if (segarUrl) ada.el.querySelector("img").src = r.mediaUrl; return; }
+        grid.querySelector(".pt-kosong")?.remove();
+        grid.prepend(buatKartu(r, !pertama));
+        if (!pertama) baruAda.push(r);
+      });
+      if (!baris.size && !grid.querySelector(".pt-kosong")) grid.append(h("p", { className: "pt-kosong" }, "Belum ada foto. Foto tamu akan muncul di sini."));
+      pertama = false;
+      baris.forEach((_, id) => segar(id));
+      status.textContent = (Store.live ? "● Terhubung" : "Mode demo") + " · diperbarui " + new Date().toLocaleTimeString("id-ID");
+      if (set.otomatis) baruAda.forEach(antre);
+    } catch (e) { console.error(e); status.textContent = "Gagal memuat. Mencoba lagi…"; }
+  };
+  show(back("#/"), h("h2", {}, "Petugas Cetak"),
+    h("div", { className: "pt-set" },
+      h("div", { className: "pt-baris" }, h("span", {}, "Kertas"), chips("ukuran", Object.entries(KERTAS).map(([k, v]) => [k, `${k} · ${v[2]}`]))),
+      h("div", { className: "pt-baris" }, h("span", {}, "Posisi foto"), chips("isi", [["utuh", "Utuh"], ["penuh", "Penuh"]])),
+      h("div", { className: "pt-baris" }, h("span", {}, "Strip panjang"), chips("kembar", [[true, "2 strip kembar"], [false, "1 strip"]])),
+      h("div", { className: "pt-baris" }, h("span", {}, "Cetak otomatis"), chips("otomatis", [[false, "Mati"], [true, "Foto baru"]])),
+      h("div", { className: "pt-baris" }, h("span", {}, "Tampilkan"), chips("filter", [["semua", "Semua"], ["belum", "Belum dicetak"]]))),
+    status, grid);
+  await muat();
+  pengulang = setInterval(muat, 8000);
+}
+
 const routes = { "": home, buat: pilih, feed: profil, buku: () => galeri("buku"),
-  dinding: () => galeri("dinding"), pengantin, qr, mempelai: admin };
+  dinding: () => galeri("dinding"), pengantin, qr, mempelai: admin, petugas };
 function router() {
   stopAll();
   document.querySelectorAll("dialog").forEach(d => d.remove());
