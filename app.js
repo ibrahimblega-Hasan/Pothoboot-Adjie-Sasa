@@ -1151,6 +1151,10 @@ dialog.fv::backdrop{background:#2a070d99;-webkit-backdrop-filter:blur(8px);backd
 .fv-suara audio{flex:1;min-width:0;height:34px}
 .fv-isi{margin:14px 20px 0;font:italic 500 1.3rem/1.4 "Cormorant","Cormorant Garamond",Georgia,serif;color:#3a1018;white-space:pre-wrap;overflow-wrap:anywhere}
 .fv-isi::before{content:"“";color:#d4af66;margin-right:2px}.fv-isi::after{content:"”";color:#d4af66;margin-left:2px}
+.fv-aksi{display:flex;gap:10px;margin:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.fv-aksi .fv-unduh{flex:1;margin:0}
+.fv-cetak{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 20px;border-radius:999px;border:1.5px solid #8e2138;background:none;color:#7a2634;font:600 .95rem "Playfair Display",Georgia,serif;cursor:pointer}
+.fv-cetak svg{width:20px;height:20px}
 .fv-unduh{display:flex;align-items:center;justify-content:center;gap:8px;margin:16px 16px calc(16px + env(safe-area-inset-bottom));padding:13px;border-radius:999px;text-decoration:none;color:#fff;font:600 .95rem "Playfair Display",Georgia,serif;background:linear-gradient(180deg,#9a2c44,#6a1428);box-shadow:inset 0 1px 1px #ffffff55,0 8px 18px #6a142845}
 .fv-unduh svg{width:20px;height:20px}
 @keyframes fvMasuk{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
@@ -1171,9 +1175,92 @@ function full(r) {
       media,
       r.audioUrl && h("div", { className: "fv-suara" }, h("span", {}, "🎙️ Pesan suara"), h("audio", { controls: true, src: r.audioUrl })),
       r.message && h("p", { className: "fv-isi" }, r.message),
-      r.mediaUrl && h("a", { className: "fv-unduh", download: "kenangan", href: Store.live ? r.mediaUrl + "&download=" : r.mediaUrl },
-        svgKamera('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'), r.type === "photo" ? "Simpan Foto" : "Simpan Video"))); 
+      r.mediaUrl && h("div", { className: "fv-aksi" },
+        h("a", { className: "fv-unduh", download: "kenangan", href: Store.live ? r.mediaUrl + "&download=" : r.mediaUrl },
+          svgKamera('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'), r.type === "photo" ? "Simpan Foto" : "Simpan Video"),
+        r.type === "photo" && h("button", { type: "button", className: "fv-cetak", onclick: () => cetakFoto(r) },
+          svgKamera(IKON_PRINTER), "Cetak"))));
   document.body.append(d); d.showModal();
+}
+
+/* ---------- Cetak foto langsung dari web (2R, 3R, 4R) ---------- */
+const IKON_PRINTER = '<path d="M7 9V3h10v6"/><path d="M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/>';
+const KERTAS = { "2R": [63.5, 88.9, "2,5 × 3,5 in"], "3R": [88.9, 127, "3,5 × 5 in"], "4R": [101.6, 152.4, "4 × 6 in"] }; // lebar, tinggi (mm)
+const gayaHalaman = h("style");
+document.head.append(gayaHalaman, h("style", {}, `
+@media screen{#cetak{display:none}}
+@media print{
+  body>*:not(#cetak){display:none!important}
+  html,body{margin:0!important;padding:0!important;background:#fff!important}
+  #cetak{display:flex;position:fixed;inset:0;background:#fff}
+  #cetak .sel{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:1.5mm}
+  #cetak .sel+.sel{border-left:.2mm dashed #cfcfcf}
+  #cetak img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+  #cetak.penuh .sel{padding:0}
+  #cetak.penuh img{width:100%;height:100%;max-width:none;max-height:none;object-fit:cover}
+}
+.cp-pratinjau{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 16px 10px;background:#f0e7d8}
+.cp-kertas{display:flex;background:#fff;box-shadow:0 6px 16px #2a070d40,0 0 0 1px #00000014;overflow:hidden;margin-top:10px}
+.cp-kertas .sel{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:4%;overflow:hidden}
+.cp-kertas .sel+.sel{border-left:1px dashed #d4d4d4}
+.cp-kertas.penuh .sel{padding:0}
+.cp-kertas img{max-width:100%;max-height:100%;display:block}
+.cp-kertas.penuh img{width:100%;height:100%;max-width:none;max-height:none}
+.cp-label{font:600 .8rem "Playfair Display",Georgia,serif;color:#7a2634}
+.cp-grup{display:flex;flex-direction:column;gap:6px;margin:12px 16px 0}
+.cp-grup>span{font:500 .62rem "Cinzel",Georgia,serif;letter-spacing:3px;color:#a98443;text-transform:uppercase}
+.cp-chips{display:flex;gap:6px;flex-wrap:wrap}
+.cp-chips button{flex:1;min-width:0;padding:9px 6px;border-radius:12px;border:1px solid #d4af66;background:#fffdf8;color:#7a2634;font:600 .85rem "Playfair Display",Georgia,serif;cursor:pointer}
+.cp-chips button small{display:block;font:400 .66rem sans-serif;color:#8a6a5a;margin-top:2px}
+.cp-chips button[aria-pressed=true]{background:#7a2634;border-color:#7a2634;color:#fff}
+.cp-chips button[aria-pressed=true] small{color:#f1d9d9}
+.cp-tips{margin:14px 18px 0;font-size:.78rem;line-height:1.5;color:#6f5a50}
+button.fv-unduh{border:0;cursor:pointer;margin:16px 16px calc(16px + env(safe-area-inset-bottom));width:calc(100% - 32px);position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2}
+`));
+async function cetakFoto(r) {
+  const img = new Image();
+  img.src = r.mediaUrl;
+  try { await img.decode(); } catch { return toast("Foto belum bisa dimuat"); }
+  const rasio = img.naturalWidth / img.naturalHeight, kembar = rasio < .55;
+  const st = { ukuran: "4R", arah: rasio >= 1 ? "datar" : "tegak", isi: "utuh", salinan: kembar ? 2 : 1 };
+  const ukuranKertas = () => { const [w, t] = KERTAS[st.ukuran]; return st.arah === "datar" ? [t, w] : [w, t]; };
+  const sel = () => Array.from({ length: st.salinan }, () => h("div", { className: "sel" }, h("img", { src: r.mediaUrl, alt: "" })));
+  const kertas = h("div", { className: "cp-kertas" }), label = h("span", { className: "cp-label" });
+  const refresh = () => {
+    const [w, t] = ukuranKertas();
+    kertas.className = "cp-kertas" + (st.isi === "penuh" ? " penuh" : "");
+    kertas.style.cssText = `aspect-ratio:${w}/${t};` + (w > t ? "width:min(100%,290px)" : "height:min(250px,34dvh)");
+    kertas.replaceChildren(...sel());
+    label.textContent = `${st.ukuran} · ${KERTAS[st.ukuran][2]} · ${st.arah === "datar" ? "mendatar" : "tegak"}`;
+    [...d.querySelectorAll(".cp-chips")].forEach(g => [...g.children].forEach(b => b.setAttribute("aria-pressed", String(st[g.dataset.k] === b.dataset.v))));
+  };
+  const pilih = (k, daftar) => h("div", { className: "cp-chips", "data-k": k }, daftar.map(([v, teks, kecil]) =>
+    h("button", { type: "button", "data-v": String(v), onclick: () => { st[k] = typeof daftar[0][0] === "number" ? +v : v; refresh(); } }, teks, kecil && h("small", {}, kecil))));
+  const cetak = async () => {
+    const [w, t] = ukuranKertas();
+    gayaHalaman.textContent = `@page{size:${w}mm ${t}mm;margin:0}`;
+    document.getElementById("cetak")?.remove();
+    const wadah = h("div", { id: "cetak", className: st.isi === "penuh" ? "penuh" : "" }, ...sel());
+    document.body.append(wadah);
+    const bersih = () => { wadah.remove(); removeEventListener("afterprint", bersih); };
+    addEventListener("afterprint", bersih);
+    await Promise.all([...wadah.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
+    setTimeout(() => print(), 60);
+  };
+  const d = h("dialog", { className: "fv", onclose: () => d.remove(), onclick: e => { if (e.target === d) d.close(); } },
+    h("div", { className: "fv-dalam" },
+      h("div", { className: "fv-kepala" },
+        h("div", {}, h("strong", {}, "Cetak Foto"), h("small", {}, "Pilih ukuran kertas")),
+        h("button", { type: "button", className: "fv-tutup", "aria-label": "Tutup", onclick: () => d.close() }, svgKamera('<path d="M6 6l12 12M18 6L6 18"/>'))),
+      h("div", { className: "cp-pratinjau" }, kertas, label),
+      h("div", { className: "cp-grup" }, h("span", {}, "Ukuran kertas"),
+        pilih("ukuran", Object.entries(KERTAS).map(([k, v]) => [k, k, v[2]]))),
+      h("div", { className: "cp-grup" }, h("span", {}, "Arah kertas"), pilih("arah", [["tegak", "Tegak"], ["datar", "Mendatar"]])),
+      h("div", { className: "cp-grup" }, h("span", {}, "Posisi foto"), pilih("isi", [["utuh", "Utuh", "ada tepi putih"], ["penuh", "Penuh", "sedikit terpotong"]])),
+      kembar && h("div", { className: "cp-grup" }, h("span", {}, "Jumlah di kertas"), pilih("salinan", [[1, "1 strip"], [2, "2 strip", "potong di tengah"]])),
+      h("p", { className: "cp-tips" }, "Di jendela cetak: pilih printer dan ukuran kertas yang sama (mis. 4R atau 4×6 in), margin “Tidak ada”, skala 100%, dan matikan header & footer."),
+      h("button", { type: "button", className: "fv-unduh", onclick: cetak }, svgKamera(IKON_PRINTER), "Cetak Sekarang")));
+  document.body.append(d); d.showModal(); refresh();
 }
 document.head.append(h("style", {}, `.card>strong{display:block;margin-top:8px;font-size:1.05rem}.card>strong+p{margin:2px 0 0}`));
 function card(r) {
