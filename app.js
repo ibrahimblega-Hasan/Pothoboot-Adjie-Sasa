@@ -613,7 +613,7 @@ async function pilihBingkai() {
   let aktif = Math.max(0, FRAMES.indexOf(draft.frame));
   const tandai = i => {
     aktif = i; draft.frame = FRAMES[i]; draft.arah = FRAMES[i].arah;
-    nama.textContent = `${FRAMES[i].label} · cetak ${FRAMES[i].cetak}`;
+    nama.textContent = FRAMES[i].label;
     kartu.forEach((k, n) => k.classList.toggle("on", n === i));
     [...titik.children].forEach((t, n) => t.classList.toggle("on", n === i));
   };
