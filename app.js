@@ -1222,7 +1222,6 @@ document.head.append(gayaHalaman, h("style", {}, `
 }
 .slot{position:absolute;overflow:hidden}
 .slot img{width:100%;height:100%;object-fit:contain;display:block}
-.penuh .slot img{object-fit:cover}
 .gpotong{position:absolute;display:block;border:0 dashed #cfcfcf}
 .gpotong.v{top:0;bottom:0;left:50%;border-left-width:.2mm}
 .gpotong.h{left:0;right:0;top:50%;border-top-width:.2mm}
@@ -1317,7 +1316,7 @@ async function cetakHalaman() {
   const tombol = h("button", { type: "button", className: "cph-cetak" }, svgKamera(IKON_PRINTER), h("span", {}, "Cetak Sekarang"));
   const chipMode = Object.entries(MODE_CETAK).map(([m, v]) =>
     h("button", { type: "button", "data-m": m, onclick: () => { gantiMode(m, true); segar(); } }, m, h("small", {}, v.kecil)));
-  const chipIsi = [["utuh", "Utuh · ada tepi putih"], ["penuh", "Penuh · terpotong"]].map(([v, teks]) =>
+  const chipIsi = [["utuh", "Ada tepi putih"], ["penuh", "Tanpa tepi · tidak terpotong"]].map(([v, teks]) =>
     h("button", { type: "button", "data-i": v, onclick: () => { st.isi = v; segar(); } }, teks));
   const semua = h("button", { type: "button", onclick: () => { const f = isiSlot()[0]; if (f) st.slot = st.slot.map(() => f); segar(); } }, "Isi semua kotak dengan foto ini");
   const kosongkan = h("button", { type: "button", onclick: () => { st.slot = st.slot.map(() => null); st.aktif = 0; if (!st.manual) gantiMode("4R", false); segar(); } }, "Kosongkan");
