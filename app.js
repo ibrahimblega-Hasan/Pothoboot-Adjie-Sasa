@@ -1178,57 +1178,98 @@ function full(r) {
       r.mediaUrl && h("div", { className: "fv-aksi" },
         h("a", { className: "fv-unduh", download: "kenangan", href: Store.live ? r.mediaUrl + "&download=" : r.mediaUrl },
           svgKamera('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'), r.type === "photo" ? "Simpan Foto" : "Simpan Video"),
-        r.type === "photo" && h("button", { type: "button", className: "fv-cetak", onclick: () => cetakFoto(r) },
+        r.type === "photo" && h("button", { type: "button", className: "fv-cetak", onclick: () => { cetakAwal = r; location.hash = "#/cetak"; } },
           svgKamera(IKON_PRINTER), "Cetak"))));
   document.body.append(d); d.showModal();
 }
 
-/* ---------- Cetak foto langsung dari web (2R, 3R, 4R) ---------- */
+/* ---------- Halaman cetak: kertas 4R / 3R, atau 2R & strip yang digabung di satu kertas 4R ---------- */
 const IKON_PRINTER = '<path d="M7 9V3h10v6"/><path d="M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/>';
 const KERTAS = { "2R": [63.5, 88.9, "2,5 × 3,5 in"], "3R": [88.9, 127, "3,5 × 5 in"], "4R": [101.6, 152.4, "4 × 6 in"] }; // lebar, tinggi (mm)
+const MODE_CETAK = {
+  "4R": { kertas: "4R", jumlah: 1, kecil: "4 × 6 in" },
+  "3R": { kertas: "3R", jumlah: 1, kecil: "3,5 × 5 in" },
+  "2R": { kertas: "4R", jumlah: 2, kecil: "2 foto / 4R" },
+  "Strip": { kertas: "4R", jumlah: 2, kecil: "2 strip / 4R" },
+};
+let cetakAwal = null;                                   // foto yang dibuka dari galeri, otomatis masuk ke halaman cetak
+const modeOtomatis = q => q < .55 ? "Strip" : q >= .684 ? "3R" : "4R";   // q = sisi pendek / sisi panjang foto
+
+// Semua ukuran dalam mm. Hasilnya dipakai sama persis oleh pratinjau dan hasil cetak.
+function tataKertas(mode, tegak, isi) {
+  const [kw, kt] = KERTAS[MODE_CETAK[mode].kertas];
+  const sela = isi === "penuh" || mode === "2R" ? 0 : 1.5;
+  if (mode === "2R") {
+    const [bw, bt] = KERTAS["2R"], potret = !tegak;       // foto tegak: kertas mendatar, dua kotak 2R berdampingan
+    const [pw, ph] = potret ? [kw, kt] : [kt, kw], [w, t] = potret ? [bt, bw] : [bw, bt];
+    const rect = [0, 1].map(i => potret ? [(pw - w) / 2, (ph / 2 - t) / 2 + i * ph / 2, w, t] : [(pw / 2 - w) / 2 + i * pw / 2, (ph - t) / 2, w, t]);
+    return { pw, ph, rect, potong: potret ? "h" : "v" };
+  }
+  if (mode === "Strip") {
+    const rect = [0, 1].map(i => [i * kw / 2 + sela, sela, kw / 2 - 2 * sela, kt - 2 * sela]);
+    return { pw: kw, ph: kt, rect, potong: "v" };
+  }
+  const [pw, ph] = tegak ? [kw, kt] : [kt, kw];
+  return { pw, ph, rect: [[sela, sela, pw - 2 * sela, ph - 2 * sela]], potong: null };
+}
 const gayaHalaman = h("style");
 document.head.append(gayaHalaman, h("style", {}, `
 @media screen{#cetak{display:none}}
 @media print{
   body>*:not(#cetak){display:none!important}
   html,body{margin:0!important;padding:0!important;background:#fff!important}
-  #cetak{display:flex;position:fixed;inset:0;background:#fff}
-  #cetak .sel{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:1.5mm}
-  #cetak .sel+.sel{border-left:.2mm dashed #cfcfcf}
-  #cetak img{max-width:100%;max-height:100%;object-fit:contain;display:block}
-  #cetak.penuh .sel{padding:0}
-  #cetak.penuh img{width:100%;height:100%;max-width:none;max-height:none;object-fit:cover}
+  #cetak{display:block;position:fixed;inset:0;background:#fff}
 }
-.cp-pratinjau{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 16px 10px;background:#f0e7d8}
-.cp-kertas{display:flex;background:#fff;box-shadow:0 6px 16px #2a070d40,0 0 0 1px #00000014;overflow:hidden;margin-top:10px}
-.cp-kertas .sel{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:4%;overflow:hidden}
-.cp-kertas .sel+.sel{border-left:1px dashed #d4d4d4}
-.cp-kertas.penuh .sel{padding:0}
-.cp-kertas img{max-width:100%;max-height:100%;display:block}
-.cp-kertas.penuh img{width:100%;height:100%;max-width:none;max-height:none;object-fit:cover}
-.cp-kertas .sel.kosong{margin:4%;flex-direction:column;border:1px dashed #cbb98f;background:#fbf6ea;text-align:center}
-.sel.kosong span{padding:4px;font-size:.62rem;color:#a98443}
-.cp-antre{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 16px 0;padding:10px 12px;border-radius:12px;background:#7a263410;border:1px solid #d4af6666;font-size:.8rem;color:#7a2634}
-.cp-antre[hidden],.cp-sekunder[hidden]{display:none}
-.cp-antre button{border:0;background:none;color:#7a2634;font-weight:600;text-decoration:underline;white-space:nowrap;cursor:pointer}
-.cp-sekunder{display:block;width:calc(100% - 32px);margin:12px 16px 0;padding:11px;border-radius:999px;border:1.5px solid #8e2138;background:none;color:#7a2634;font:600 .88rem "Playfair Display",Georgia,serif;cursor:pointer}
-.cp-label{font:600 .8rem "Playfair Display",Georgia,serif;color:#7a2634}
-.cp-grup{display:flex;flex-direction:column;gap:6px;margin:12px 16px 0}
-.cp-grup>span{font:500 .62rem "Cinzel",Georgia,serif;letter-spacing:3px;color:#a98443;text-transform:uppercase}
-.cp-chips{display:flex;gap:6px;flex-wrap:wrap}
-.cp-chips button{flex:1;min-width:0;padding:9px 6px;border-radius:12px;border:1px solid #d4af66;background:#fffdf8;color:#7a2634;font:600 .85rem "Playfair Display",Georgia,serif;cursor:pointer}
-.cp-chips button small{display:block;font:400 .66rem sans-serif;color:#8a6a5a;margin-top:2px}
-.cp-chips button[aria-pressed=true]{background:#7a2634;border-color:#7a2634;color:#fff}
-.cp-chips button[aria-pressed=true] small{color:#f1d9d9}
-.cp-tips{margin:14px 18px 0;font-size:.78rem;line-height:1.5;color:#6f5a50}
-button.fv-unduh{border:0;cursor:pointer;margin:16px 16px calc(16px + env(safe-area-inset-bottom));width:calc(100% - 32px);position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2}
+.slot{position:absolute;overflow:hidden}
+.slot img{width:100%;height:100%;object-fit:contain;display:block}
+.penuh .slot img{object-fit:cover}
+.gpotong{position:absolute;display:block;border:0 dashed #cfcfcf}
+.gpotong.v{top:0;bottom:0;left:50%;border-left-width:.2mm}
+.gpotong.h{left:0;right:0;top:50%;border-top-width:.2mm}
+#app:has(.cph){height:100vh;height:100dvh;min-height:0;overflow:hidden;padding:14px 16px calc(12px + env(safe-area-inset-bottom));gap:0;background:radial-gradient(circle at 50% 30%,#fffdf8,#f8f1e4 70%,#f1e6d2)}
+.cph{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.cph-atas{display:flex;align-items:center;justify-content:space-between}
+.cph-atas h2{margin:0;font:600 1.15rem "Playfair Display",Georgia,serif;color:#7a2634}
+.cph-atas i{width:62px}
+.cph-meja{flex:1;min-height:0;container-type:size;display:flex;align-items:center;justify-content:center}
+.cph-kertas{position:relative;width:min(100cqw,calc(100cqh * var(--r,.667)));aspect-ratio:var(--r,.667);background:#fff;box-shadow:0 8px 22px #2a070d40,0 0 0 1px #00000014}
+.cph-kertas .slot{box-shadow:0 0 0 1px #0000000f}
+.cph-kertas .gpotong.v{border-left-width:1px}
+.cph-kertas .gpotong.h{border-top-width:1px}
+.cph-kertas .slot.kosong{display:flex;align-items:center;justify-content:center;text-align:center;border:1.5px dashed #cbb98f;background:#fbf6ea;color:#a98443;font:600 .78rem "Playfair Display",Georgia,serif;cursor:pointer;box-shadow:none}
+.cph-kertas .slot.aktif{outline:2.5px solid #c9a24a;outline-offset:-2px}
+.cph-x{position:absolute;top:4px;right:4px;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:#2a070dbb;color:#fff;font:600 14px/22px sans-serif;cursor:pointer}
+.cph-mode{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.cph-mode button{padding:7px 2px;border-radius:12px;border:1px solid #d4af66;background:#fffdf8;color:#7a2634;font:600 .85rem "Playfair Display",Georgia,serif;cursor:pointer}
+.cph-mode small{display:block;font:400 .58rem sans-serif;color:#8a6a5a;margin-top:1px}
+.cph-mode button[aria-pressed=true]{background:#7a2634;border-color:#7a2634;color:#fff}
+.cph-mode button[aria-pressed=true] small{color:#f1d9d9}
+.cph-info{margin:0;text-align:center;font-size:.72rem;color:#8a6a5a}
+.cph-bar{display:flex;gap:6px}
+.cph-bar button{flex:1;padding:7px 4px;border-radius:999px;border:1px solid #d4af66;background:none;color:#7a2634;font:600 .74rem "Playfair Display",Georgia,serif;cursor:pointer}
+.cph-bar button[aria-pressed=true]{background:#7a263414}
+.cph-bar button[hidden]{display:none}
+.cph-tray{display:flex;gap:6px;overflow-x:auto;padding:2px 1px 4px;scrollbar-width:none;min-height:62px;align-items:center;font-size:.78rem;color:#8a6a5a}
+.cph-tray::-webkit-scrollbar{display:none}
+.cph-tray button{position:relative;flex:0 0 auto;height:58px;min-width:40px;padding:0;border:2px solid transparent;border-radius:8px;background:#fff;overflow:hidden;cursor:pointer}
+.cph-tray img{height:100%;width:auto;display:block}
+.cph-tray button.pakai{border-color:#c9a24a}
+.cph-tray b{position:absolute;right:2px;bottom:2px;min-width:16px;height:16px;border-radius:8px;background:#7a2634;color:#fff;font:600 .65rem/16px sans-serif;text-align:center}
+.cph-cetak{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border:0;border-radius:999px;background:linear-gradient(#8e2138,#6b1a2b);color:#fff;font:600 1rem "Playfair Display",Georgia,serif;cursor:pointer;box-shadow:0 6px 14px #7a263440}
+.cph-cetak svg{width:20px;height:20px}
+.cph-cetak:disabled{opacity:.45;box-shadow:none}
+.cph-tips{margin:0;text-align:center;font-size:.62rem;line-height:1.35;color:#8a6a5a}
 `));
-function jalankanCetak(daftar, st) {
-  const [w0, t0] = KERTAS[st.ukuran], [w, t] = st.arah === "datar" ? [t0, w0] : [w0, t0];
-  gayaHalaman.textContent = `@page{size:${w}mm ${t}mm;margin:0}`;
+const slotEl = (foto, [x, y, w, t], tata) => {
+  const el = h("div", { className: "slot" + (foto ? "" : " kosong") }, foto && h("img", { src: foto.mediaUrl, alt: "" }));
+  el.style.cssText = `left:${x / tata.pw * 100}%;top:${y / tata.ph * 100}%;width:${w / tata.pw * 100}%;height:${t / tata.ph * 100}%`;
+  return el;
+};
+function jalankanCetak(daftar, tata, isi) {
+  gayaHalaman.textContent = `@page{size:${tata.pw}mm ${tata.ph}mm;margin:0}`;
   document.getElementById("cetak")?.remove();
-  const wadah = h("div", { id: "cetak", className: st.isi === "penuh" ? "penuh" : "" },
-    ...daftar.map(x => h("div", { className: "sel" }, h("img", { src: x.mediaUrl, alt: "" }))));
+  const wadah = h("div", { id: "cetak", className: isi === "penuh" ? "penuh" : "" },
+    ...daftar.map(x => slotEl(x.foto, x.rect, tata)), tata.potong && h("i", { className: "gpotong " + tata.potong }));
   document.body.append(wadah);
   return new Promise(selesai => {
     const bersih = () => { wadah.remove(); removeEventListener("afterprint", bersih); selesai(); };
@@ -1236,63 +1277,101 @@ function jalankanCetak(daftar, st) {
     Promise.all([...wadah.querySelectorAll("img")].map(i => i.decode().catch(() => {}))).then(() => setTimeout(() => { print(); setTimeout(selesai, 3000); }, 60));
   });
 }
-let pasangan = null; // strip yang menunggu pasangan: { r }
-async function cetakFoto(r) {
-  const img = new Image();
-  img.src = r.mediaUrl;
-  try { await img.decode(); } catch { return toast("Foto belum bisa dimuat"); }
-  const rasio = img.naturalWidth / img.naturalHeight, kembar = rasio < .55;
-  const st = { ukuran: "4R", arah: rasio >= 1 ? "datar" : "tegak", isi: "utuh", salinan: kembar ? 2 : 1 };
-  const ukuranKertas = () => { const [w, t] = KERTAS[st.ukuran]; return st.arah === "datar" ? [t, w] : [w, t]; };
-  const teman = () => pasangan && pasangan.r.id !== r.id ? pasangan.r : null;   // strip lain yang sudah menunggu
-  const dua = () => kembar && st.salinan === 2;
-  const gambar = x => h("div", { className: "sel" }, h("img", { src: x.mediaUrl, alt: "" }));
-  const sel = () => !dua() ? [gambar(r)] : teman() ? [gambar(teman()), gambar(r)]
-    : [gambar(r), h("div", { className: "sel kosong" }, h("span", {}, "Menunggu pasangan"))];
-  const kertas = h("div", { className: "cp-kertas" }), label = h("span", { className: "cp-label" });
-  const antre = h("div", { className: "cp-antre" });
-  const tombol = h("button", { type: "button", className: "fv-unduh" }, svgKamera(IKON_PRINTER), "Cetak Sekarang");
-  const sendiri = h("button", { type: "button", className: "cp-sekunder", onclick: () => jalankanCetak([r], st) }, "Cetak sendirian (1 strip saja)");
-  const refresh = () => {
-    const [w, t] = ukuranKertas(), kawan = teman(), diAntre = pasangan?.r.id === r.id;
-    kertas.className = "cp-kertas" + (st.isi === "penuh" ? " penuh" : "");
-    kertas.style.cssText = `aspect-ratio:${w}/${t};` + (w > t ? "width:min(100%,290px)" : "height:min(250px,34dvh)");
-    kertas.replaceChildren(...sel());
-    label.textContent = `${st.ukuran} · ${KERTAS[st.ukuran][2]} · ${st.arah === "datar" ? "mendatar" : "tegak"}`;
-    [...d.querySelectorAll(".cp-chips")].forEach(g => [...g.children].forEach(b => b.setAttribute("aria-pressed", String(st[g.dataset.k] === b.dataset.v))));
-    antre.hidden = !(kembar && pasangan);
-    antre.replaceChildren(h("span", {}, diAntre ? `Strip ${r.guest_name} menunggu pasangan.` : `Menunggu pasangan: ${pasangan?.r.guest_name || ""}`),
-      h("button", { type: "button", onclick: () => { pasangan = null; refresh(); } }, "Batalkan antrean"));
-    tombol.lastChild.textContent = !dua() ? "Cetak Sekarang" : kawan ? `Cetak 2 Strip (${kawan.guest_name} + ${r.guest_name})` : diAntre ? "Sudah di antrean" : "Simpan ke Antrean (1/2)";
-    tombol.disabled = dua() && !kawan && diAntre;
-    sendiri.hidden = !(dua() && !kawan);
+
+async function cetakHalaman() {
+  const mine = run, awal = cetakAwal;
+  cetakAwal = null;
+  const st = { mode: "4R", manual: false, isi: "utuh", slot: [null], aktif: 0 };
+  const ukuran = {};                                    // id -> { q, tegak }
+  let rows = [];
+  const dimensi = async r => {
+    if (ukuran[r.id]) return ukuran[r.id];
+    const im = new Image(); im.src = r.mediaUrl;
+    try { await im.decode(); } catch { return { q: .667, tegak: true }; }
+    const [a, b] = [im.naturalWidth, im.naturalHeight];
+    return ukuran[r.id] = { q: Math.min(a, b) / Math.max(a, b), tegak: b >= a };
   };
-  const pilih = (k, daftar) => h("div", { className: "cp-chips", "data-k": k }, daftar.map(([v, teks, kecil]) =>
-    h("button", { type: "button", "data-v": String(v), onclick: () => { st[k] = typeof daftar[0][0] === "number" ? +v : v; refresh(); } }, teks, kecil && h("small", {}, kecil))));
+  const jumlah = () => MODE_CETAK[st.mode].jumlah;
+  const isiSlot = () => st.slot.filter(Boolean);
+  const tataSekarang = () => tataKertas(st.mode, ukuran[isiSlot()[0]?.id]?.tegak ?? true, st.isi);
+  function gantiMode(m, manual) {
+    st.mode = m; st.manual = st.manual || manual;
+    st.slot = Array.from({ length: jumlah() }, (_, i) => st.slot[i] || null);
+    const k = st.slot.findIndex(x => !x);              // kotak aktif = kotak kosong pertama
+    st.aktif = k >= 0 ? k : 0;
+  }
+  async function taruh(r) {
+    const u = await dimensi(r);
+    if (mine !== run) return;
+    if (!st.manual && !isiSlot().length) gantiMode(modeOtomatis(u.q), false);   // ukuran kertas mengikuti foto pertama
+    st.slot[st.aktif] = r;
+    const kosong = st.slot.findIndex(x => !x);
+    if (kosong >= 0) st.aktif = kosong;
+    segar();
+  }
+  const hapus = i => { st.slot[i] = null; st.aktif = i; if (!isiSlot().length && !st.manual) gantiMode("4R", false); segar(); };
+
+  const kertas = h("div", { className: "cph-kertas" }), meja = h("div", { className: "cph-meja" }, kertas);
+  const info = h("p", { className: "cph-info" });
+  const tray = h("div", { className: "cph-tray" }, "Memuat foto…");
+  const tombol = h("button", { type: "button", className: "cph-cetak" }, svgKamera(IKON_PRINTER), h("span", {}, "Cetak Sekarang"));
+  const chipMode = Object.entries(MODE_CETAK).map(([m, v]) =>
+    h("button", { type: "button", "data-m": m, onclick: () => { gantiMode(m, true); segar(); } }, m, h("small", {}, v.kecil)));
+  const chipIsi = [["utuh", "Utuh · ada tepi putih"], ["penuh", "Penuh · terpotong"]].map(([v, teks]) =>
+    h("button", { type: "button", "data-i": v, onclick: () => { st.isi = v; segar(); } }, teks));
+  const semua = h("button", { type: "button", onclick: () => { const f = isiSlot()[0]; if (f) st.slot = st.slot.map(() => f); segar(); } }, "Isi semua kotak dengan foto ini");
+  const kosongkan = h("button", { type: "button", onclick: () => { st.slot = st.slot.map(() => null); st.aktif = 0; if (!st.manual) gantiMode("4R", false); segar(); } }, "Kosongkan");
+
+  function segar() {
+    const tata = tataSekarang(), n = isiSlot().length;
+    meja.style.setProperty("--r", tata.pw / tata.ph);
+    kertas.className = "cph-kertas" + (st.isi === "penuh" ? " penuh" : "");
+    kertas.replaceChildren(...tata.rect.map((rc, i) => {
+      const r = st.slot[i];
+      const el = slotEl(r, rc, tata);
+      if (!r) el.append(h("span", {}, jumlah() > 1 ? "+ Foto " + (i + 1) : "+ Pilih foto"));
+      if (jumlah() > 1 && i === st.aktif) el.classList.add("aktif");
+      el.onclick = () => { st.aktif = i; segar(); };
+      if (r) el.append(h("button", { type: "button", className: "cph-x", "aria-label": "Hapus foto", onclick: e => { e.stopPropagation(); hapus(i); } }, "×"));
+      return el;
+    }), tata.potong && h("i", { className: "gpotong " + tata.potong }));
+    chipMode.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === st.mode)));
+    chipIsi.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.i === st.isi)));
+    const nama = { "4R": "Kertas 4R · 4 × 6 in", "3R": "Kertas 3R · 3,5 × 5 in", "2R": "2R × 2 pada kertas 4R", "Strip": "2 strip pada kertas 4R" }[st.mode];
+    info.textContent = `${nama} · ${tata.pw > tata.ph ? "mendatar" : "tegak"}${!st.manual && n ? " · otomatis dari foto" : ""}`;
+    semua.hidden = !(jumlah() > 1 && n && n < jumlah());
+    kosongkan.hidden = !n;
+    const hitung = {}; st.slot.forEach(r => r && (hitung[r.id] = (hitung[r.id] || 0) + 1));
+    [...tray.querySelectorAll("button")].forEach(b => {
+      b.classList.toggle("pakai", !!hitung[b.dataset.id]);
+      b.querySelector("b")?.remove();
+      if (hitung[b.dataset.id] > 1) b.append(h("b", {}, "×" + hitung[b.dataset.id]));
+    });
+    tombol.disabled = !n;
+    tombol.lastChild.textContent = n ? "Cetak Sekarang" : "Pilih foto dulu";
+  }
   tombol.onclick = async () => {
-    if (!dua()) return jalankanCetak([r], st);
-    const kawan = teman();
-    if (kawan) { await jalankanCetak([kawan, r], st); pasangan = null; return d.close(); }
-    pasangan = { r };
-    toast(`Strip ${r.guest_name} menunggu pasangan. Buka strip tamu berikutnya, lalu pilih Cetak.`);
-    d.close();
+    const tata = tataSekarang(), daftar = st.slot.map((r, i) => r && { foto: r, rect: tata.rect[i] }).filter(Boolean);
+    if (!daftar.length) return;
+    tombol.disabled = true;
+    await jalankanCetak(daftar, tata, st.isi);
+    if (mine === run) segar();
   };
-  const d = h("dialog", { className: "fv", onclose: () => d.remove(), onclick: e => { if (e.target === d) d.close(); } },
-    h("div", { className: "fv-dalam" },
-      h("div", { className: "fv-kepala" },
-        h("div", {}, h("strong", {}, "Cetak Foto"), h("small", {}, "Pilih ukuran kertas")),
-        h("button", { type: "button", className: "fv-tutup", "aria-label": "Tutup", onclick: () => d.close() }, svgKamera('<path d="M6 6l12 12M18 6L6 18"/>'))),
-      h("div", { className: "cp-pratinjau" }, kertas, label),
-      h("div", { className: "cp-grup" }, h("span", {}, "Ukuran kertas"),
-        pilih("ukuran", Object.entries(KERTAS).map(([k, v]) => [k, k, v[2]]))),
-      h("div", { className: "cp-grup" }, h("span", {}, "Arah kertas"), pilih("arah", [["tegak", "Tegak"], ["datar", "Mendatar"]])),
-      h("div", { className: "cp-grup" }, h("span", {}, "Posisi foto"), pilih("isi", [["utuh", "Utuh", "ada tepi putih"], ["penuh", "Penuh", "sedikit terpotong"]])),
-      kembar && h("div", { className: "cp-grup" }, h("span", {}, "Jumlah di kertas"), pilih("salinan", [[1, "1 strip"], [2, "2 strip berbeda", "hemat kertas"]])),
-      kembar && h("p", { className: "cp-tips" }, "2 strip berbeda: simpan strip ini ke antrean, lalu buka strip tamu lain dan cetak. Keduanya tercetak di satu kertas, tinggal dipotong di tengah dan dibagi."),
-      antre, sendiri,
-      h("p", { className: "cp-tips" }, "Di jendela cetak: pilih printer dan ukuran kertas yang sama (mis. 4R atau 4×6 in), margin “Tidak ada”, skala 100%, dan matikan header & footer."),
-      tombol));
-  document.body.append(d); d.showModal(); refresh();
+
+  show(h("div", { className: "cph" },
+    h("div", { className: "cph-atas" }, back("#/feed"), h("h2", {}, "Cetak Foto"), h("i")),
+    meja, info,
+    h("div", { className: "cph-mode" }, chipMode),
+    h("div", { className: "cph-bar" }, chipIsi, semua, kosongkan),
+    tray, tombol,
+    h("p", { className: "cph-tips" }, "Di jendela cetak: pilih printer & kertas yang sama (4R / 4×6 in), margin “Tidak ada”, skala 100%, header & footer mati.")));
+  segar();
+
+  try { rows = (await Store.list(false)).filter(r => r.type === "photo" && r.mediaUrl); } catch (e) { tray.textContent = e.message; return; }
+  if (mine !== run) return;
+  tray.replaceChildren(...(rows.length ? rows.map(r => h("button", { type: "button", "data-id": r.id, "aria-label": "Foto " + (r.guest_name || ""), onclick: () => taruh(r) },
+    h("img", { src: r.mediaUrl, alt: "", loading: "lazy" }))) : ["Belum ada foto di galeri."]));
+  if (awal) await taruh(rows.find(x => x.id === awal.id) || awal);
 }
 document.head.append(h("style", {}, `.card>strong{display:block;margin-top:8px;font-size:1.05rem}.card>strong+p{margin:2px 0 0}`));
 function card(r) {
@@ -1475,8 +1554,9 @@ profil = lacak("profil", profil);
 galeri = lacak("galeri", galeri);
 pengantin = lacak("pengantin", pengantin);
 qr = lacak("qr", qr);
+cetakHalaman = lacak("cetak", cetakHalaman);
 
-const routes = { "": home, buat: pilih, feed: profil, buku: () => galeri("buku"),
+const routes = { "": home, cetak: cetakHalaman, buat: pilih, feed: profil, buku: () => galeri("buku"),
   dinding: () => galeri("dinding"), pengantin, qr, mempelai: admin };
 function router() {
   stopAll();
