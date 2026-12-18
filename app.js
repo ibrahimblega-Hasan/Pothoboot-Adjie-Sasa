@@ -541,7 +541,11 @@ function pilih() {
     h("div", { className: "momen-garis", "aria-hidden": "true" }, "✦"),
     h("p", { className: "momen-ajak" }, "Pilih cara terindahmu untuk menitipkan doa"),
     opt("photo", "kamera", "Kirim Foto", "Foto berbingkai dan pesan suara"),
-    opt("video", "reels", "Kirim Video", "Ucapan dan doa lewat video singkat")));
+    opt("video", "reels", "Kirim Video", "Ucapan dan doa lewat video singkat"),
+    h("button", { className: "momen-kartu momen-cetak", type: "button", onclick: () => { location.hash = "#/cetak"; } },
+      h("span", { className: "momen-ikon" }, svgKamera(IKON_PRINTER)),
+      h("span", { className: "momen-teks" }, h("strong", {}, "Cetak Foto"), h("small", {}, "Cetak foto kenangan ukuran 2R atau 3R")),
+      h("span", { className: "momen-panah", "aria-hidden": "true" }, "›"))));
 }
 
 document.head.append(h("style", {}, `
@@ -557,6 +561,19 @@ document.head.append(h("style", {}, `
 .momen-kartu:active{transform:scale(.97)}
 .momen-ikon{flex:none;width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#8e2f3c,#5d1824);color:#f6e2b8;border:1px solid #d9b878;box-shadow:0 0 0 3px #fffdf9,0 0 0 4px #c8a467}
 .momen-ikon .ikon{margin:0;width:28px;height:28px}
+.momen-ikon svg{width:28px;height:28px}
+@media (max-height:720px){
+  .momen{gap:8px}
+  .momen h2{font-size:2.5rem;line-height:1.05}
+  .momen-ajak{margin:0 0 4px;font-size:.88rem}
+  .momen-kartu{padding:14px 16px;gap:12px}
+  .momen-ikon{width:50px;height:50px}
+  .momen-cetak{padding:10px 16px}
+  .momen-cetak .momen-ikon{width:42px;height:42px}
+}
+.momen-cetak{padding:14px 18px;background:#fffdf9a6}
+.momen-cetak .momen-ikon{width:48px;height:48px}
+.momen-cetak .momen-ikon svg{width:24px;height:24px}
 .momen-teks{flex:1;display:flex;flex-direction:column;gap:3px}
 .momen-teks strong{font:600 1.15rem "Playfair Display",Georgia,serif;color:#6c1f2d}
 .momen-teks small{font-size:.82rem;line-height:1.35;opacity:.75}
@@ -1177,9 +1194,7 @@ function full(r) {
       r.message && h("p", { className: "fv-isi" }, r.message),
       r.mediaUrl && h("div", { className: "fv-aksi" },
         h("a", { className: "fv-unduh", download: "kenangan", href: Store.live ? r.mediaUrl + "&download=" : r.mediaUrl },
-          svgKamera('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'), r.type === "photo" ? "Simpan Foto" : "Simpan Video"),
-        r.type === "photo" && h("button", { type: "button", className: "fv-cetak", onclick: () => { cetakAwal = r; location.hash = "#/cetak"; } },
-          svgKamera(IKON_PRINTER), "Cetak"))));
+          svgKamera('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'), r.type === "photo" ? "Simpan Foto" : "Simpan Video"))));
   document.body.append(d); d.showModal();
 }
 
@@ -1187,30 +1202,18 @@ function full(r) {
 const IKON_PRINTER = '<path d="M7 9V3h10v6"/><path d="M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/>';
 const KERTAS = { "2R": [63.5, 88.9, "2,5 × 3,5 in"], "3R": [88.9, 127, "3,5 × 5 in"], "4R": [101.6, 152.4, "4 × 6 in"] }; // lebar, tinggi (mm)
 const MODE_CETAK = {
-  "4R": { kertas: "4R", jumlah: 1, kecil: "4 × 6 in" },
-  "3R": { kertas: "3R", jumlah: 1, kecil: "3,5 × 5 in" },
-  "2R": { kertas: "4R", jumlah: 2, kecil: "2 foto / 4R" },
-  "Strip": { kertas: "4R", jumlah: 2, kecil: "2 strip / 4R" },
+  "2R": { kertas: "4R", jumlah: 2, kecil: "2 strip di kertas 4R" },   // strip panjang ukuran 2R, dua sekaligus di 4R
+  "3R": { kertas: "3R", jumlah: 1, kecil: "3,5 × 5 in" },            // foto agak kotak panjang
 };
-let cetakAwal = null;                                   // foto yang dibuka dari galeri, otomatis masuk ke halaman cetak
-const modeOtomatis = q => q < .55 ? "Strip" : q >= .684 ? "3R" : "4R";   // q = sisi pendek / sisi panjang foto
+let cetakAwal = null;
+const modeOtomatis = q => q < .42 ? "2R" : "3R";                      // q = sisi pendek / sisi panjang foto
 
-// Semua ukuran dalam mm. Hasilnya dipakai sama persis oleh pratinjau dan hasil cetak.
-function tataKertas(mode, tegak, isi) {
-  const [kw, kt] = KERTAS[MODE_CETAK[mode].kertas];
-  const sela = isi === "penuh" || mode === "2R" ? 0 : 1.5;
-  if (mode === "2R") {
-    const [bw, bt] = KERTAS["2R"], potret = !tegak;       // foto tegak: kertas mendatar, dua kotak 2R berdampingan
-    const [pw, ph] = potret ? [kw, kt] : [kt, kw], [w, t] = potret ? [bt, bw] : [bw, bt];
-    const rect = [0, 1].map(i => potret ? [(pw - w) / 2, (ph / 2 - t) / 2 + i * ph / 2, w, t] : [(pw / 2 - w) / 2 + i * pw / 2, (ph - t) / 2, w, t]);
-    return { pw, ph, rect, potong: potret ? "h" : "v" };
-  }
-  if (mode === "Strip") {
-    const rect = [0, 1].map(i => [i * kw / 2 + sela, sela, kw / 2 - 2 * sela, kt - 2 * sela]);
-    return { pw: kw, ph: kt, rect, potong: "v" };
-  }
-  const [pw, ph] = tegak ? [kw, kt] : [kt, kw];
-  return { pw, ph, rect: [[sela, sela, pw - 2 * sela, ph - 2 * sela]], potong: null };
+// Semua ukuran dalam mm. Foto selalu memenuhi satu kertas penuh (tanpa tepi putih).
+function tataKertas(mode, tegak) {
+  const [kw, kt] = KERTAS[MODE_CETAK[mode].kertas], [pw, ph] = tegak ? [kw, kt] : [kt, kw];
+  if (mode === "3R") return { pw, ph, rect: [[0, 0, pw, ph]], potong: null };
+  return tegak ? { pw, ph, rect: [[0, 0, pw / 2, ph], [pw / 2, 0, pw / 2, ph]], potong: "v" }
+               : { pw, ph, rect: [[0, 0, pw, ph / 2], [0, ph / 2, pw, ph / 2]], potong: "h" };
 }
 const gayaHalaman = h("style");
 document.head.append(gayaHalaman, h("style", {}, `
@@ -1232,13 +1235,13 @@ document.head.append(gayaHalaman, h("style", {}, `
 .cph-atas i{width:62px}
 .cph-meja{flex:1;min-height:0;container-type:size;display:flex;align-items:center;justify-content:center}
 .cph-kertas{position:relative;width:min(100cqw,calc(100cqh * var(--r,.667)));aspect-ratio:var(--r,.667);background:#fff;box-shadow:0 8px 22px #2a070d40,0 0 0 1px #00000014}
-.cph-kertas .slot{box-shadow:0 0 0 1px #0000000f}
+.cph-kertas .slot{box-shadow:inset 0 0 0 1px #0000000f}
 .cph-kertas .gpotong.v{border-left-width:1px}
 .cph-kertas .gpotong.h{border-top-width:1px}
 .cph-kertas .slot.kosong{display:flex;align-items:center;justify-content:center;text-align:center;border:1.5px dashed #cbb98f;background:#fbf6ea;color:#a98443;font:600 .78rem "Playfair Display",Georgia,serif;cursor:pointer;box-shadow:none}
 .cph-kertas .slot.aktif{outline:2.5px solid #c9a24a;outline-offset:-2px}
 .cph-x{position:absolute;top:4px;right:4px;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:#2a070dbb;color:#fff;font:600 14px/22px sans-serif;cursor:pointer}
-.cph-mode{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.cph-mode{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
 .cph-mode button{padding:7px 2px;border-radius:12px;border:1px solid #d4af66;background:#fffdf8;color:#7a2634;font:600 .85rem "Playfair Display",Georgia,serif;cursor:pointer}
 .cph-mode small{display:block;font:400 .58rem sans-serif;color:#8a6a5a;margin-top:1px}
 .cph-mode button[aria-pressed=true]{background:#7a2634;border-color:#7a2634;color:#fff}
@@ -1261,13 +1264,14 @@ document.head.append(gayaHalaman, h("style", {}, `
 `));
 const slotEl = (foto, [x, y, w, t], tata) => {
   const el = h("div", { className: "slot" + (foto ? "" : " kosong") }, foto && h("img", { src: foto.mediaUrl, alt: "" }));
+  if (foto?.rasio) el.firstChild.style.objectFit = Math.abs(foto.rasio - w / t) / (w / t) < .08 ? "fill" : "contain";
   el.style.cssText = `left:${x / tata.pw * 100}%;top:${y / tata.ph * 100}%;width:${w / tata.pw * 100}%;height:${t / tata.ph * 100}%`;
   return el;
 };
-function jalankanCetak(daftar, tata, isi) {
+function jalankanCetak(daftar, tata) {
   gayaHalaman.textContent = `@page{size:${tata.pw}mm ${tata.ph}mm;margin:0}`;
   document.getElementById("cetak")?.remove();
-  const wadah = h("div", { id: "cetak", className: isi === "penuh" ? "penuh" : "" },
+  const wadah = h("div", { id: "cetak" },
     ...daftar.map(x => slotEl(x.foto, x.rect, tata)), tata.potong && h("i", { className: "gpotong " + tata.potong }));
   document.body.append(wadah);
   return new Promise(selesai => {
@@ -1280,19 +1284,19 @@ function jalankanCetak(daftar, tata, isi) {
 async function cetakHalaman() {
   const mine = run, awal = cetakAwal;
   cetakAwal = null;
-  const st = { mode: "4R", manual: false, isi: "utuh", slot: [null], aktif: 0 };
+  const st = { mode: "3R", manual: false, slot: [null], aktif: 0 };
   const ukuran = {};                                    // id -> { q, tegak }
   let rows = [];
   const dimensi = async r => {
     if (ukuran[r.id]) return ukuran[r.id];
     const im = new Image(); im.src = r.mediaUrl;
-    try { await im.decode(); } catch { return { q: .667, tegak: true }; }
+    try { await im.decode(); } catch { return { q: .667, tegak: true, rasio: .667 }; }
     const [a, b] = [im.naturalWidth, im.naturalHeight];
-    return ukuran[r.id] = { q: Math.min(a, b) / Math.max(a, b), tegak: b >= a };
+    return ukuran[r.id] = { q: Math.min(a, b) / Math.max(a, b), tegak: b >= a, rasio: a / b };
   };
   const jumlah = () => MODE_CETAK[st.mode].jumlah;
   const isiSlot = () => st.slot.filter(Boolean);
-  const tataSekarang = () => tataKertas(st.mode, ukuran[isiSlot()[0]?.id]?.tegak ?? true, st.isi);
+  const tataSekarang = () => tataKertas(st.mode, ukuran[isiSlot()[0]?.id]?.tegak ?? true);
   function gantiMode(m, manual) {
     st.mode = m; st.manual = st.manual || manual;
     st.slot = Array.from({ length: jumlah() }, (_, i) => st.slot[i] || null);
@@ -1302,29 +1306,27 @@ async function cetakHalaman() {
   async function taruh(r) {
     const u = await dimensi(r);
     if (mine !== run) return;
+    r.rasio = u.rasio;
     if (!st.manual && !isiSlot().length) gantiMode(modeOtomatis(u.q), false);   // ukuran kertas mengikuti foto pertama
     st.slot[st.aktif] = r;
     const kosong = st.slot.findIndex(x => !x);
     if (kosong >= 0) st.aktif = kosong;
     segar();
   }
-  const hapus = i => { st.slot[i] = null; st.aktif = i; if (!isiSlot().length && !st.manual) gantiMode("4R", false); segar(); };
+  const hapus = i => { st.slot[i] = null; st.aktif = i; if (!isiSlot().length && !st.manual) gantiMode("3R", false); segar(); };
 
   const kertas = h("div", { className: "cph-kertas" }), meja = h("div", { className: "cph-meja" }, kertas);
-  const info = h("p", { className: "cph-info" });
+  const info = h("p", { className: "cph-info" }), tips = h("p", { className: "cph-tips" });
   const tray = h("div", { className: "cph-tray" }, "Memuat foto…");
   const tombol = h("button", { type: "button", className: "cph-cetak" }, svgKamera(IKON_PRINTER), h("span", {}, "Cetak Sekarang"));
   const chipMode = Object.entries(MODE_CETAK).map(([m, v]) =>
     h("button", { type: "button", "data-m": m, onclick: () => { gantiMode(m, true); segar(); } }, m, h("small", {}, v.kecil)));
-  const chipIsi = [["utuh", "Ada tepi putih"], ["penuh", "Tanpa tepi · tidak terpotong"]].map(([v, teks]) =>
-    h("button", { type: "button", "data-i": v, onclick: () => { st.isi = v; segar(); } }, teks));
   const semua = h("button", { type: "button", onclick: () => { const f = isiSlot()[0]; if (f) st.slot = st.slot.map(() => f); segar(); } }, "Isi semua kotak dengan foto ini");
-  const kosongkan = h("button", { type: "button", onclick: () => { st.slot = st.slot.map(() => null); st.aktif = 0; if (!st.manual) gantiMode("4R", false); segar(); } }, "Kosongkan");
+  const kosongkan = h("button", { type: "button", onclick: () => { st.slot = st.slot.map(() => null); st.aktif = 0; if (!st.manual) gantiMode("3R", false); segar(); } }, "Kosongkan");
 
   function segar() {
     const tata = tataSekarang(), n = isiSlot().length;
     meja.style.setProperty("--r", tata.pw / tata.ph);
-    kertas.className = "cph-kertas" + (st.isi === "penuh" ? " penuh" : "");
     kertas.replaceChildren(...tata.rect.map((rc, i) => {
       const r = st.slot[i];
       const el = slotEl(r, rc, tata);
@@ -1335,8 +1337,8 @@ async function cetakHalaman() {
       return el;
     }), tata.potong && h("i", { className: "gpotong " + tata.potong }));
     chipMode.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === st.mode)));
-    chipIsi.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.i === st.isi)));
-    const nama = { "4R": "Kertas 4R · 4 × 6 in", "3R": "Kertas 3R · 3,5 × 5 in", "2R": "2R × 2 pada kertas 4R", "Strip": "2 strip pada kertas 4R" }[st.mode];
+    const nama = { "3R": "Kertas 3R · 3,5 × 5 in", "2R": "Strip 2R × 2 pada kertas 4R · 4 × 6 in" }[st.mode];
+    tips.textContent = `Di jendela cetak: pilih printer & kertas ${st.mode === "3R" ? "3R / 3,5×5 in" : "4R / 4×6 in"}, margin “Tidak ada”, skala 100%, header & footer mati.`;
     info.textContent = `${nama} · ${tata.pw > tata.ph ? "mendatar" : "tegak"}${!st.manual && n ? " · otomatis dari foto" : ""}`;
     semua.hidden = !(jumlah() > 1 && n && n < jumlah());
     kosongkan.hidden = !n;
@@ -1353,7 +1355,7 @@ async function cetakHalaman() {
     const tata = tataSekarang(), daftar = st.slot.map((r, i) => r && { foto: r, rect: tata.rect[i] }).filter(Boolean);
     if (!daftar.length) return;
     tombol.disabled = true;
-    await jalankanCetak(daftar, tata, st.isi);
+    await jalankanCetak(daftar, tata);
     if (mine === run) segar();
   };
 
@@ -1361,9 +1363,9 @@ async function cetakHalaman() {
     h("div", { className: "cph-atas" }, back("#/feed"), h("h2", {}, "Cetak Foto"), h("i")),
     meja, info,
     h("div", { className: "cph-mode" }, chipMode),
-    h("div", { className: "cph-bar" }, chipIsi, semua, kosongkan),
+    h("div", { className: "cph-bar" }, semua, kosongkan),
     tray, tombol,
-    h("p", { className: "cph-tips" }, "Di jendela cetak: pilih printer & kertas yang sama (4R / 4×6 in), margin “Tidak ada”, skala 100%, header & footer mati.")));
+    tips));
   segar();
 
   try { rows = (await Store.list(false)).filter(r => r.type === "photo" && r.mediaUrl); } catch (e) { tray.textContent = e.message; return; }
