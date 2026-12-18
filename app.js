@@ -164,14 +164,14 @@ const SLOT_DUA = [[110, 290, 680, 510], [110, 850, 680, 510]];
 let bingkai; // bingkai yang sedang digambar
 const muat = src => { const i = new Image(); i.src = src; return i; };
 const bungaAtas = muat("mawar-atas.png"), bungaBawah = muat("mawar-bawah.png");
-const tegak = () => draft?.arah !== "lanskap";
+const tegak = () => (draft?.frame?.arah ?? draft?.arah) !== "lanskap";
 const UKURAN_DUA = {
   potret: { w: 900, h: 1900, slots: [[210, 290, 480, 640], [210, 970, 480, 640]] },
   lanskap: { w: 900, h: 1600, slots: SLOT_DUA }
 };
 function ukur(f) {
   bingkai = f;
-  const u = (f.ukuran || UKURAN_DUA)[tegak() ? "potret" : "lanskap"];
+  const u = (f.ukuran || UKURAN_DUA)[(f.arah ? f.arah !== "lanskap" : tegak()) ? "potret" : "lanskap"];
   W = u.w; H = u.h; SLOTS = u.slots;
 }
 
@@ -189,7 +189,7 @@ function lengkung(x, [sx, sy, sw, sh]) {
 function garisEmas(x, slot) { x.strokeStyle = "#d9b878"; x.lineWidth = 6; lengkung(x, slot); x.stroke(); }
 
 FRAMES.unshift({
-  id: "strip", label: "Marun 4 Foto", lengkung: true,
+  id: "strip", label: "Marun 4 Foto", arah: "lanskap", cetak: "2R", lengkung: true,
   ukuran: {
     potret: { w: 900, h: 1500, slots: [0, 1, 2, 3].map(i => [30 + (i % 2) * 435, 70 + Math.floor(i / 2) * 570, 405, 540]) },
     lanskap: { w: 680, h: 2040, slots: [0, 1, 2, 3].map(i => [70, 70 + i * 425, 540, 405]) }   // 1 : 3, pas satu strip 2R
@@ -226,10 +226,10 @@ FRAMES.unshift({
 
 /* ---------- Bingkai tiket vintage 3 foto ---------- */
 FRAMES.splice(1, 0, {
-  id: "tiket", label: "Tiket 3 Foto",
+  id: "tiket", label: "Tiket 3 Foto", arah: "lanskap", cetak: "2R",
   ukuran: {
     potret: { w: 660, h: 2660, slots: [0, 1, 2].map(i => [90, 330 + i * 664, 480, 640]) },
-    lanskap: { w: 600, h: 1900, slots: [0, 1, 2].map(i => [45, 320 + i * 420, 510, 383]) }
+    lanskap: { w: 634, h: 1902, slots: [0, 1, 2].map(i => [62, 320 + i * 420, 510, 383]) }   // 1 : 3 = strip 2R
   },
   gambar(x) {
     const coklat = "#4a2e22", krem = "#f3e7d0";
@@ -261,10 +261,10 @@ FRAMES.splice(1, 0, {
 /* ---------- Bingkai perangko 3 foto ---------- */
 document.fonts.add(new FontFace("Dancing Script", "url(fonts/dancing-script-latin-700-normal.woff2)", { weight: "700" }));
 FRAMES.splice(2, 0, {
-  id: "perangko", label: "Perangko",
+  id: "perangko", label: "Perangko", arah: "lanskap", cetak: "2R",
   ukuran: {
     potret: { w: 660, h: 2760, slots: [0, 1, 2].map(i => [90, 340 + i * 720, 480, 640]) },
-    lanskap: { w: 600, h: 1960, slots: [0, 1, 2].map(i => [60, 340 + i * 460, 480, 360]) }
+    lanskap: { w: 654, h: 1962, slots: [0, 1, 2].map(i => [87, 340 + i * 460, 480, 360]) }   // 1 : 3 = strip 2R
   },
   gambar(x) {
     const latar = "#6c1f2d", krem = "#fbf6ea";
@@ -330,7 +330,7 @@ function kotakStruk(x, [sx, sy, sw, sh]) {
 }
 const garisStruk = (x, slot) => { x.strokeStyle = "#141414"; x.lineWidth = 4; kotakStruk(x, slot); x.stroke(); };
 FRAMES.splice(1, 0, {
-  id: "struk", label: "Struk 3 Foto", bentuk: kotakStruk,
+  id: "struk", label: "Struk 3 Foto", arah: "lanskap", cetak: "2R", bentuk: kotakStruk,
   ukuran: { potret: { w: 600, h: 1800, slots: SLOT_STRUK }, lanskap: { w: 600, h: 1800, slots: SLOT_STRUK } },
   gambar(x) {
     x.fillStyle = "#fdf8f2"; x.fillRect(0, 0, W, H);
@@ -342,21 +342,22 @@ FRAMES.splice(1, 0, {
 
 /* ---------- Bingkai 3726 (templat dari file bingkai-3726.jpg) ---------- */
 const gambarFilm = muat("bingkai-3726.jpg");
-const SLOT_FILM = [[136, 482, 808, 812]]; // kotak hijau di templat
+const FILM_Y = 188;                                    // templat 1080×1920 dipotong ke 1080×1543 (3R), polaroid tetap di tengah
+const SLOT_FILM = [[136, 482 - FILM_Y, 808, 812]]; // kotak hijau di templat
 function hatiFilm(x) {
   x.save();
-  x.translate(867, 550); x.fillStyle = "#ffffffcc";
+  x.translate(867, 550 - FILM_Y); x.fillStyle = "#ffffffcc";
   x.beginPath(); x.moveTo(0, 26);
   x.bezierCurveTo(-46, -10, -22, -40, 0, -14);
   x.bezierCurveTo(22, -40, 46, -10, 0, 26);
   x.fill(); x.restore();
 }
 FRAMES.splice(1, 0, {
-  id: "film", label: "3726",
-  ukuran: { potret: { w: 1080, h: 1920, slots: SLOT_FILM }, lanskap: { w: 1080, h: 1920, slots: SLOT_FILM } },
+  id: "film", label: "3726", arah: "potret", cetak: "3R",
+  ukuran: { potret: { w: 1080, h: 1543, slots: SLOT_FILM }, lanskap: { w: 1080, h: 1543, slots: SLOT_FILM } },
   gambar(x) {
     x.fillStyle = "#777777"; x.fillRect(0, 0, W, H);
-    if (gambarFilm.naturalWidth) x.drawImage(gambarFilm, 0, 0, W, H);
+    if (gambarFilm.naturalWidth) x.drawImage(gambarFilm, 0, FILM_Y, 1080, 1543, 0, 0, W, H);
     x.fillStyle = "#e6e6e6"; x.fillRect(...SLOTS[0]);
     hatiFilm(x);
   },
@@ -367,7 +368,7 @@ FRAMES.splice(1, 0, {
 const gambarTiket = muat("bingkai-tiket.jpg");
 const SLOT_TIKET = [343, 643, 942, 1241].map(y => [100, y - 1, 406, 268]); // kotak hijau di templat
 FRAMES.splice(1, 0, {
-  id: "tiket4", label: "Tiket 4 Foto",
+  id: "tiket4", label: "Tiket 4 Foto", arah: "lanskap", cetak: "2R",
   ukuran: { potret: { w: 600, h: 1800, slots: SLOT_TIKET }, lanskap: { w: 600, h: 1800, slots: SLOT_TIKET } },
   gambar(x) {
     x.fillStyle = "#541212"; x.fillRect(0, 0, W, H);
@@ -378,20 +379,20 @@ FRAMES.splice(1, 0, {
 
 /* ---------- Bingkai putih klasik 1 foto ---------- */
 FRAMES.splice(1, 0, {
-  id: "putih", label: "Putih Klasik",
+  id: "putih", label: "Putih Klasik", arah: "potret", cetak: "3R",
   ukuran: {
-    potret: { w: 1000, h: 1470, slots: [[125, 125, 750, 1000]] },
+    potret: { w: 1029, h: 1470, slots: [[139, 125, 750, 1000]] },   // 7 : 10 = 3R
     lanskap: { w: 1000, h: 1033, slots: [[125, 125, 750, 563]] }
   },
   gambar(x) {
-    const [, sy, , sh] = SLOTS[0], dasar = sy + sh;
+    const [sx, sy, sw, sh] = SLOTS[0], dasar = sy + sh;
     const tulis = (t, px, py, font, spasi = 0, maks) => {
       x.font = font; x.letterSpacing = spasi + "px"; x.fillText(t, px + spasi / 2, py, maks); x.letterSpacing = "0px";
     };
     x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
     x.fillStyle = "#141414";
-    x.textAlign = "left"; tulis("Wedding Memories", 125, 92, "46px 'Pinyon Script', cursive");
-    x.textAlign = "right"; tulis("#" + C.nama.replace(/[^A-Za-z0-9]/g, "") + "Bahagia", 875, 90, "italic 500 24px 'Playfair Display', serif", 0, 380);
+    x.textAlign = "left"; tulis("Wedding Memories", sx, 92, "46px 'Pinyon Script', cursive");
+    x.textAlign = "right"; tulis("#" + C.nama.replace(/[^A-Za-z0-9]/g, "") + "Bahagia", sx + sw, 90, "italic 500 24px 'Playfair Display', serif", 0, 380);
     x.textAlign = "center";
     tulis("The Wedding of", W / 2, dasar + 72, "400 40px 'Playfair Display', serif", 3);
     tulis(C.nama.toUpperCase(), W / 2, dasar + 170, "500 66px Cinzel, serif", 12, 750);
@@ -424,10 +425,10 @@ function karpetMerah(x, W, H) {
   x.fillStyle = t; x.fillRect(0, 0, W, H);
 }
 FRAMES.splice(1, 0, {
-  id: "mawar2", label: "Mawar Marun", lengkung: true,
+  id: "mawar2", label: "Mawar Marun", arah: "lanskap", cetak: "3R", lengkung: true,
   ukuran: {
     potret: { w: 900, h: 2100, slots: [[150, 130, 600, 800], [150, 956, 600, 800]] },
-    lanskap: { w: 900, h: 1530, slots: [[60, 130, 780, 520], [60, 676, 780, 520]] }
+    lanskap: { w: 1071, h: 1530, slots: [[145, 130, 780, 520], [145, 676, 780, 520]] }   // 7 : 10 = 3R
   },
   gambar(x) {
     const marun = "#5c1512", krem = "#fdefd2", dasar = SLOTS[1][1] + SLOTS[1][3];
@@ -611,8 +612,8 @@ async function pilihBingkai() {
   const titik = h("div", { className: "geser-titik", "aria-hidden": "true" }, FRAMES.map(() => h("i")));
   let aktif = Math.max(0, FRAMES.indexOf(draft.frame));
   const tandai = i => {
-    aktif = i; draft.frame = FRAMES[i];
-    nama.textContent = FRAMES[i].label;
+    aktif = i; draft.frame = FRAMES[i]; draft.arah = FRAMES[i].arah;
+    nama.textContent = `${FRAMES[i].label} · cetak ${FRAMES[i].cetak}`;
     kartu.forEach((k, n) => k.classList.toggle("on", n === i));
     [...titik.children].forEach((t, n) => t.classList.toggle("on", n === i));
   };
@@ -624,9 +625,7 @@ async function pilihBingkai() {
     const i = jarak.indexOf(Math.min(...jarak));
     if (i !== aktif) tandai(i);
   }, { passive: true });
-  const arah = [["potret", "Potret"], ["lanskap", "Lanskap"]].map(([id, label]) =>
-    h("button", { type: "button", "aria-pressed": String(tegak() === (id === "potret")), onclick: () => { draft.arah = id; pilihBingkai(); } }, label));
-  show(back("#/"), h("h2", { className: "geser-judul" }, "Pilih Bingkai"), h("div", { className: "geser-arah" }, arah),
+  show(back("#/"), h("h2", { className: "geser-judul" }, "Pilih Bingkai"),
     geser, nama, titik, btn("Pakai Bingkai Ini", kameraFoto));
   geser.scrollLeft = posisi(aktif); tandai(aktif);
 }
