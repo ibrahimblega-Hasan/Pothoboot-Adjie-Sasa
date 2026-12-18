@@ -192,7 +192,7 @@ FRAMES.unshift({
   id: "strip", label: "Marun 4 Foto", lengkung: true,
   ukuran: {
     potret: { w: 900, h: 1500, slots: [0, 1, 2, 3].map(i => [30 + (i % 2) * 435, 70 + Math.floor(i / 2) * 570, 405, 540]) },
-    lanskap: { w: 600, h: 2040, slots: [0, 1, 2, 3].map(i => [30, 70 + i * 425, 540, 405]) }
+    lanskap: { w: 680, h: 2040, slots: [0, 1, 2, 3].map(i => [70, 70 + i * 425, 540, 405]) }   // 1 : 3, pas satu strip 2R
   },
   gambar(x) {
     x.fillStyle = "#6c1f2d"; x.fillRect(0, 0, W, H);
@@ -1253,8 +1253,8 @@ document.head.append(gayaHalaman, h("style", {}, `
 .cph-bar button[hidden]{display:none}
 .cph-tray{display:flex;gap:6px;overflow-x:auto;padding:2px 1px 4px;scrollbar-width:none;min-height:62px;align-items:center;font-size:.78rem;color:#8a6a5a}
 .cph-tray::-webkit-scrollbar{display:none}
-.cph-tray button{position:relative;flex:0 0 auto;height:58px;min-width:40px;padding:0;border:2px solid transparent;border-radius:8px;background:#fff;overflow:hidden;cursor:pointer}
-.cph-tray img{height:100%;width:auto;display:block}
+.cph-tray button{position:relative;flex:0 0 auto;height:58px;padding:0;border:2px solid transparent;border-radius:8px;background:#fff;overflow:hidden;cursor:pointer}
+.cph-tray img{height:100%;width:auto!important;max-width:none!important;display:block}
 .cph-tray button.pakai{border-color:#c9a24a}
 .cph-tray b{position:absolute;right:2px;bottom:2px;min-width:16px;height:16px;border-radius:8px;background:#7a2634;color:#fff;font:600 .65rem/16px sans-serif;text-align:center}
 .cph-cetak{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border:0;border-radius:999px;background:linear-gradient(#8e2138,#6b1a2b);color:#fff;font:600 1rem "Playfair Display",Georgia,serif;cursor:pointer;box-shadow:0 6px 14px #7a263440}
