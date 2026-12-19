@@ -625,7 +625,7 @@ async function pilihBingkai() {
     const i = jarak.indexOf(Math.min(...jarak));
     if (i !== aktif) tandai(i);
   }, { passive: true });
-  show(back("#/"), h("h2", { className: "geser-judul" }, "Pilih Bingkai"),
+  show(back("#/"), h("h2", { className: "geser-judul" }, "Pilih Frame"),
     geser, nama, titik, btn("Pakai Bingkai Ini", kameraFoto));
   geser.scrollLeft = posisi(aktif); tandai(aktif);
 }
@@ -793,7 +793,7 @@ async function kameraFoto() {
       h("div", { className: "cek" }, foto.map((c, i) => kecil(c, i, () => potret(i)))),
       h("div", { className: "row" },
         btn("Ulangi Semua", () => { foto.length = 0; potret(0); }, "ghost"),
-        btn("Masukkan ke Bingkai", pasang)));
+        btn("Masukkan ke Frame", pasang)));
   }
   // 3. baru dimasukkan ke bingkai
   function pasang() {
@@ -1037,7 +1037,7 @@ function voiceNote() {
   const kanvas = () => h("canvas", { width: 480, height: 72 });
   const awal = () => {
     draft.audio = null;
-    wadah.replaceChildren(btn("🎙️ Rekam Voice Note (opsional)", mulai, "ghost"));
+    wadah.replaceChildren(btn("🎙️ Rekam Voice Note ", mulai, "ghost"));
   };
   async function mulai() {
     try {
@@ -1113,7 +1113,7 @@ function detail() {
     : draft.type === "video" ? h("video", { className: "media", controls: true, playsInline: true, src: URL.createObjectURL(draft.media) })
     : h("div", { className: "card" }, draft.message);
   const name = h("input", { maxLength: 60, placeholder: "Namamu (wajib)", autocomplete: "name", value: guest });
-  const caption = draft.type !== "wishes" && h("input", { maxLength: 500, placeholder: "Tulis ucapan & doa (opsional)" });
+  const caption = draft.type !== "wishes" && h("input", { maxLength: 500, placeholder: "Tulis ucapan & doa " });
   const send = btn("Unggah Momen", async () => {
     if (!name.value.trim()) return toast("Isi namamu dulu ya");
     if (recorder && recorder.state !== "inactive") return toast("Selesaikan voice note dulu");
@@ -1140,7 +1140,7 @@ function sukses() {
   show(h("div", { className: "hero center" }, ornament(),
     h("div", { className: "couple" }, "Terima kasih!"),
     h("p", {}, "Kenanganmu sudah tersimpan."),
-    draft.media && h("a", { className: "btn ghost", href: URL.createObjectURL(draft.media), download: `kenangan.${ext}` }, "Unduh punyaku"),
+    draft.media && h("a", { className: "btn ghost", href: URL.createObjectURL(draft.media), download: `kenangan.${ext}` }, "Unduh foto"),
     link("Lihat Galeri", "#/feed"), link("Buat lagi", "#/buat", "ghost")));
 }
 
