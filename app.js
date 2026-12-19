@@ -129,19 +129,45 @@ document.head.append(h("style", {}, `
 @media (prefers-reduced-motion:reduce){.kelopak{display:none}}
 `));
 
+/* ---------- Cincin cahaya yang berputar di sekeliling segel, sebelum amplop terbuka ---------- */
+const CINCIN = `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="cinCg"><stop offset="0" stop-color="#fffdf0"/><stop offset="1" stop-color="#f5d98a" stop-opacity="0"/></radialGradient></defs>
+<circle class="c-jejak" cx="50" cy="50" r="48.8" pathLength="100"/>
+<g class="c-putar"><circle cx="50" cy="1.2" r="7" fill="url(#cinCg)"/><circle cx="50" cy="1.2" r="2.6" fill="#fffdf0"/></g>
+<g class="c-putar"><circle cx="50" cy="98.8" r="5.4" fill="url(#cinCg)"/><circle cx="50" cy="98.8" r="2" fill="#fffdf0"/></g></svg>`;
+document.head.append(h("style", {}, `
+.pembuka .a-cincin{position:absolute;z-index:9;width:84px;height:84px;left:calc(50% - 42px);top:calc(60% - 46px);pointer-events:none;opacity:0;transition:opacity .3s}
+.pembuka .a-cincin svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 4px #f5d98acc)}
+.pembuka .c-jejak{fill:none;stroke:#f1d489;stroke-width:2.4;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transform:rotate(-90deg);transform-origin:50% 50%}
+.pembuka .c-putar{transform-origin:50% 50%}
+.pembuka.memutar .a-cincin{opacity:1}
+.pembuka.memutar .c-jejak{animation:cJejak 1.25s cubic-bezier(.5,0,.3,1) forwards}
+.pembuka.memutar .c-putar{animation:cPutar 1.25s cubic-bezier(.5,0,.3,1) forwards}
+.pembuka.memutar .a-segel,.pembuka.memutar .a-cincin{animation:cDenyut 1.25s ease-in-out}
+.pembuka.memutar .hint{opacity:0}
+.pembuka.open .a-cincin{opacity:0}
+@keyframes cJejak{to{stroke-dashoffset:0}}
+@keyframes cPutar{to{transform:rotate(540deg)}}
+@keyframes cDenyut{50%{transform:scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.pembuka .a-cincin{display:none}}
+`));
+
 /* ---------- Pembuka amplop ---------- */
 function envelope() {
   const inisial = C.nama.split("&").map(s => s.trim()[0]).join(" & ");
   const el = (cls, ...isi) => h("span", { className: cls }, ...isi);
+  const jeda = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1300;   // lama cincin cahaya berputar
   const buka = () => {
-    box.classList.add("open"); amplop.disabled = true;
-    setTimeout(() => box.classList.add("leave"), 3600); // lama kartu dibaca
-    setTimeout(() => box.remove(), 4450);
+    amplop.disabled = true; box.classList.add("memutar");
+    setTimeout(() => box.classList.add("open"), jeda);
+    setTimeout(() => box.classList.add("leave"), jeda + 3600); // lama kartu dibaca
+    setTimeout(() => box.remove(), jeda + 4450);
   };
+  const cincin = h("span", { className: "a-cincin" });
+  cincin.innerHTML = CINCIN;
   const amplop = h("button", { type: "button", className: "amplop", "aria-label": "Buka undangan", onclick: buka },
     el("a-belakang"),
     el("a-kartu", el("a-skrip", "Happy Wedding"), el("a-huruf", C.nama), el("a-kecil", C.tanggal || "")),
-    el("a-depan"), el("a-tutup"), el("a-segel", inisial));
+    el("a-depan"), el("a-tutup"), el("a-segel", inisial), cincin);
   const kelopak = Array.from({ length: 12 }, (_, i) => {
     const k = h("i", { className: "kelopak", "aria-hidden": "true" });
     k.style.cssText = `--x:${(i * 83) % 100}%;--s:${12 + (i * 5) % 10}px;--d:${9 + (i * 3) % 6}s;--t:-${(i * 1.9) % 12}s`;
@@ -625,7 +651,7 @@ async function pilihBingkai() {
     const i = jarak.indexOf(Math.min(...jarak));
     if (i !== aktif) tandai(i);
   }, { passive: true });
-  show(back("#/"), h("h2", { className: "geser-judul" }, "Pilih Frame"),
+  show(back("#/"), h("h2", { className: "geser-judul" }, "Pilih Bingkai"),
     geser, nama, titik, btn("Pakai Bingkai Ini", kameraFoto));
   geser.scrollLeft = posisi(aktif); tandai(aktif);
 }
@@ -793,7 +819,7 @@ async function kameraFoto() {
       h("div", { className: "cek" }, foto.map((c, i) => kecil(c, i, () => potret(i)))),
       h("div", { className: "row" },
         btn("Ulangi Semua", () => { foto.length = 0; potret(0); }, "ghost"),
-        btn("Masukkan ke Frame", pasang)));
+        btn("Masukkan ke Bingkai", pasang)));
   }
   // 3. baru dimasukkan ke bingkai
   function pasang() {
@@ -1037,7 +1063,7 @@ function voiceNote() {
   const kanvas = () => h("canvas", { width: 480, height: 72 });
   const awal = () => {
     draft.audio = null;
-    wadah.replaceChildren(btn("🎙️ Rekam Voice Note ", mulai, "ghost"));
+    wadah.replaceChildren(btn("🎙️ Rekam Voice Note (opsional)", mulai, "ghost"));
   };
   async function mulai() {
     try {
@@ -1113,7 +1139,7 @@ function detail() {
     : draft.type === "video" ? h("video", { className: "media", controls: true, playsInline: true, src: URL.createObjectURL(draft.media) })
     : h("div", { className: "card" }, draft.message);
   const name = h("input", { maxLength: 60, placeholder: "Namamu (wajib)", autocomplete: "name", value: guest });
-  const caption = draft.type !== "wishes" && h("input", { maxLength: 500, placeholder: "Tulis ucapan & doa " });
+  const caption = draft.type !== "wishes" && h("input", { maxLength: 500, placeholder: "Tulis ucapan & doa (opsional)" });
   const send = btn("Unggah Momen", async () => {
     if (!name.value.trim()) return toast("Isi namamu dulu ya");
     if (recorder && recorder.state !== "inactive") return toast("Selesaikan voice note dulu");
@@ -1140,7 +1166,7 @@ function sukses() {
   show(h("div", { className: "hero center" }, ornament(),
     h("div", { className: "couple" }, "Terima kasih!"),
     h("p", {}, "Kenanganmu sudah tersimpan."),
-    draft.media && h("a", { className: "btn ghost", href: URL.createObjectURL(draft.media), download: `kenangan.${ext}` }, "Unduh foto"),
+    draft.media && h("a", { className: "btn ghost", href: URL.createObjectURL(draft.media), download: `kenangan.${ext}` }, "Unduh punyaku"),
     link("Lihat Galeri", "#/feed"), link("Buat lagi", "#/buat", "ghost")));
 }
 
