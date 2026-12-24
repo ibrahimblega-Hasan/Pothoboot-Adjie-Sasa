@@ -741,6 +741,65 @@ document.head.append(h("style", {}, `
 `));
 const svgKamera = isi => { const s = h("span", { "aria-hidden": "true", style: "display:contents" }); s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + isi + "</svg>"; return s; };
 
+/* ---------- Filter foto: dipilih setelah foto masuk ke bingkai (Polaroid, Vintage, dll) ---------- */
+const FILTER = [
+  { id: "asli", nama: "Asli" },
+  { id: "polaroid", nama: "Polaroid", k: 1.06, b: 8, s: .82, hangat: 16, pudar: 20, vignet: .32, butir: 7 },
+  { id: "vintage", nama: "Vintage", sepia: .6, k: .96, b: 4, pudar: 24, vignet: .4, butir: 9 },
+  { id: "film", nama: "Film", k: 1.12, s: .88, hangat: -6, hijau: 5, pudar: 14, vignet: .22, butir: 13 },
+  { id: "lembut", nama: "Lembut", k: .88, b: 18, s: .75, hangat: 6, pudar: 16 },
+  { id: "hangat", nama: "Hangat", k: 1.04, s: 1.12, hangat: 26, b: 4 },
+  { id: "dingin", nama: "Dingin", k: 1.04, s: .95, hangat: -24, b: 2 },
+  { id: "hitamputih", nama: "Hitam Putih", s: 0, k: 1.18, vignet: .2, butir: 6 },
+  { id: "dramatis", nama: "Dramatis", k: 1.35, s: 1.15, b: -8, vignet: .38 },
+];
+// Dihitung per piksel (bukan ctx.filter) supaya jalan di semua browser, termasuk Safari iPhone.
+function terapkanFilter(src, f, maks = 1100) {
+  const sk = Math.min(1, maks / Math.max(src.width, src.height));
+  const c = h("canvas", { width: Math.max(1, Math.round(src.width * sk)), height: Math.max(1, Math.round(src.height * sk)) }), x = c.getContext("2d");
+  x.drawImage(src, 0, 0, c.width, c.height);
+  if (f.id === "asli") return c;
+  const w = c.width, tinggi = c.height, d = x.getImageData(0, 0, w, tinggi), p = d.data;
+  const k = f.k ?? 1, b = f.b ?? 0, s = f.s ?? 1, sep = f.sepia ?? 0, hg = f.hangat ?? 0, hj = f.hijau ?? 0, pud = f.pudar ?? 0, vg = f.vignet ?? 0, bt = f.butir ?? 0;
+  const cx = w / 2, cy = tinggi / 2, jauh = cx * cx + cy * cy, sisa = (255 - pud) / 255;
+  for (let i = 0, n = 0; i < p.length; i += 4, n++) {
+    let r = p[i], g = p[i + 1], bl = p[i + 2];
+    const l = r * .3 + g * .59 + bl * .11;
+    r = l + (r - l) * s; g = l + (g - l) * s; bl = l + (bl - l) * s;
+    if (sep) {
+      const sr = .393 * r + .769 * g + .189 * bl, sg = .349 * r + .686 * g + .168 * bl, sb = .272 * r + .534 * g + .131 * bl;
+      r += (sr - r) * sep; g += (sg - g) * sep; bl += (sb - bl) * sep;
+    }
+    r += hg; g += hg * .25 + hj; bl -= hg;
+    r = (r - 128) * k + 128 + b; g = (g - 128) * k + 128 + b; bl = (bl - 128) * k + 128 + b;
+    if (pud) { r = pud + r * sisa; g = pud + g * sisa; bl = pud + bl * sisa; }
+    if (vg) {
+      const dx = n % w - cx, dy = ((n / w) | 0) - cy, m = 1 - vg * (dx * dx + dy * dy) / jauh;
+      r *= m; g *= m; bl *= m;
+    }
+    if (bt) { const nz = (Math.random() - .5) * bt * 2; r += nz; g += nz; bl += nz; }
+    p[i] = r; p[i + 1] = g; p[i + 2] = bl;
+  }
+  x.putImageData(d, 0, 0);
+  return c;
+}
+document.head.append(h("style", {}, `
+.filter-baris{flex:none;display:flex;gap:9px;overflow-x:auto;padding:5px 2px 7px;margin:0 -2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.filter-baris::-webkit-scrollbar{display:none}
+.filter-chip{flex:0 0 auto;width:58px;padding:0;border:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;color:#8a6a5a;font:500 .64rem "Playfair Display",Georgia,serif;-webkit-tap-highlight-color:transparent}
+.filter-chip canvas{display:block;width:54px;height:54px;object-fit:cover;border-radius:12px;border:2px solid transparent;box-shadow:0 0 0 1px #7a263422;transition:transform .15s,box-shadow .15s}
+.filter-chip:active canvas{transform:scale(.94)}
+.filter-chip[aria-pressed=true]{color:#7a2634;font-weight:700}
+.filter-chip[aria-pressed=true] canvas{border-color:#fff;box-shadow:0 0 0 2px #7a2634,0 3px 8px #7a263455}
+#app:has(.filter-baris) .keluar canvas{height:min(40dvh,420px)}
+#app:has(.filter-baris) .printer{height:64px}
+#app:has(.filter-baris) .printer span{top:16px}
+#app:has(.filter-baris) .printer b{top:18px}
+#app:has(.filter-baris) .printer u{bottom:7px}
+@media (max-height:690px){#app:has(.filter-baris) .keluar canvas{height:min(34dvh,420px)}#app:has(.filter-baris) h2{margin-block:4px}}
+@media (max-height:600px){.filter-chip{width:50px}.filter-chip canvas{width:44px;height:44px}.filter-chip{font-size:.58rem;gap:2px}#app:has(.filter-baris) .keluar canvas{height:min(28dvh,420px)}#app:has(.filter-baris) .printer{height:54px}#app:has(.filter-baris) .printer span{top:12px}#app:has(.filter-baris) .printer b{top:14px}#app:has(.filter-baris) .printer u{bottom:6px}}
+`));
+
 async function kameraFoto() {
   ukur(draft.frame);
   const jumlah = SLOTS.length, rasio = SLOTS[0][2] / SLOTS[0][3]; // bentuk kotak foto di bingkai
@@ -821,24 +880,49 @@ async function kameraFoto() {
         btn("Ulangi Semua", () => { foto.length = 0; potret(0); }, "ghost"),
         btn("Masukkan ke Bingkai", pasang)));
   }
-  // 3. baru dimasukkan ke bingkai
+  // 3. baru dimasukkan ke bingkai, filter masih bisa dipilih di sini
+  let filterAktif = FILTER[0];
+  const fotoFilter = c => {                              // salinan foto terfilter, disimpan supaya tidak berubah-ubah
+    if (filterAktif.id === "asli") return c;
+    c._filter ||= {};
+    return c._filter[filterAktif.id] ||= terapkanFilter(c, filterAktif);
+  };
   function pasang() {
-    ukur(draft.frame);
-    const cv = h("canvas", { width: W, height: H }), x = cv.getContext("2d");
-    drawFrame(x, draft.frame);
-    foto.forEach((c, i) => cover(x, c, c.width, c.height, i));
     const f = draft.frame;
+    ukur(f);
+    const cv = h("canvas", { width: W, height: H }), x = cv.getContext("2d");
+    let dasar = null;
+    const gambar = () => {
+      ukur(f);
+      drawFrame(x, f);
+      foto.forEach((c, i) => { const fc = fotoFilter(c); cover(x, fc, fc.width, fc.height, i); });
+      if (f.stiker) {
+        dasar ||= h("canvas", { width: W, height: H });
+        dasar.getContext("2d").drawImage(cv, 0, 0);
+        f.stiker(x, 0);
+      }
+    };
+    gambar();
     if (f.stiker) {
-      const dasar = h("canvas", { width: W, height: H });
-      dasar.getContext("2d").drawImage(cv, 0, 0);
       const gerak = t => { x.drawImage(dasar, 0, 0); ukur(f); f.stiker(x, t); if (cv.isConnected) requestAnimationFrame(gerak); };
-      f.stiker(x, 0);
       requestAnimationFrame(gerak);
     }
-    show(back("#/"), h("h2", {}, "Hasil fotomu"), printer(cv),
+    const chip = fl => {
+      const mini = terapkanFilter(foto[0], fl, 120);
+      return h("button", { type: "button", className: "filter-chip", "data-f": fl.id, "aria-pressed": String(fl === filterAktif), "aria-label": "Filter " + fl.nama,
+        onclick: () => {
+          if (fl === filterAktif) return;
+          filterAktif = fl;
+          baris.querySelectorAll(".filter-chip").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === fl.id)));
+          gambar();
+        } }, mini, h("span", {}, fl.nama));
+    };
+    const baris = h("div", { className: "filter-baris", role: "group", "aria-label": "Pilih filter" }, FILTER.map(chip));
+    show(back("#/"), h("h2", {}, "Hasil fotomu"), printer(cv), baris,
       h("div", { className: "hero" }, h("div", { className: "row" },
         btn("Ganti Foto", periksa, "ghost"),
         btn("Gunakan Foto Ini", () => cv.toBlob(b => { draft.media = b; detail(); }, "image/jpeg", .9)))));
+    baris.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "center" });
   }
   potret(0);
 }
