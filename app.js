@@ -752,6 +752,14 @@ const FILTER = [
   { id: "dingin", nama: "Dingin", k: 1.04, s: .95, hangat: -24, b: 2 },
   { id: "hitamputih", nama: "Hitam Putih", s: 0, k: 1.18, vignet: .2, butir: 6 },
   { id: "dramatis", nama: "Dramatis", k: 1.35, s: 1.15, b: -8, vignet: .38 },
+  { id: "kapas", nama: "Kapas", k: .86, b: 22, s: .8, pudar: 14, rgb: [4, 0, 6], glow: .18 },
+  { id: "hiperfokal", nama: "Hiperfokal", k: 1.2, s: 1.1, hangat: -5, tajam: 1, vignet: .1 },
+  { id: "krim", nama: "Krim", k: .94, b: 10, s: .85, hangat: 14, pudar: 12, rgb: [6, 3, -6] },
+  { id: "dreamy", nama: "Dreamy", k: .92, b: 12, pudar: 10, rgb: [8, 0, 10], glow: .55 },
+  { id: "sunset", nama: "Sunset", k: 1.08, s: 1.2, hangat: 34, rgb: [10, -4, -14], vignet: .25 },
+  { id: "vivid", nama: "Vivid", k: 1.15, s: 1.55, b: 2 },
+  { id: "fujiflash", nama: "Fuji Flash", k: 1.22, s: 1.1, b: 6, hangat: -4, hijau: 4, kilat: .4, butir: 6 },
+  { id: "ricohhdf", nama: "Ricoh HDF", k: 1.18, s: .8, hangat: 6, hijau: 3, pudar: 10, vignet: .3, butir: 16, tajam: .5 },
 ];
 // Dihitung per piksel (bukan ctx.filter) supaya jalan di semua browser, termasuk Safari iPhone.
 function terapkanFilter(src, f, maks = 1100) {
@@ -762,8 +770,24 @@ function terapkanFilter(src, f, maks = 1100) {
   const w = c.width, tinggi = c.height, d = x.getImageData(0, 0, w, tinggi), p = d.data;
   const k = f.k ?? 1, b = f.b ?? 0, s = f.s ?? 1, sep = f.sepia ?? 0, hg = f.hangat ?? 0, hj = f.hijau ?? 0, pud = f.pudar ?? 0, vg = f.vignet ?? 0, bt = f.butir ?? 0;
   const cx = w / 2, cy = tinggi / 2, jauh = cx * cx + cy * cy, sisa = (255 - pud) / 255;
+  const gl = f.glow ?? 0, tj = f.tajam ?? 0, kl = f.kilat ?? 0, tint = f.rgb || [0, 0, 0];
+  let kabur = null; // salinan buram (kecilkan lalu besarkan) untuk efek glow dan penajam
+  if (gl || tj) {
+    const kecil = h("canvas", { width: Math.max(1, w >> 3), height: Math.max(1, tinggi >> 3) }), kx = kecil.getContext("2d");
+    kx.imageSmoothingQuality = "high"; kx.drawImage(c, 0, 0, kecil.width, kecil.height);
+    const besar = h("canvas", { width: w, height: tinggi }), bx = besar.getContext("2d");
+    bx.imageSmoothingQuality = "high"; bx.drawImage(kecil, 0, 0, w, tinggi);
+    kabur = bx.getImageData(0, 0, w, tinggi).data;
+  }
   for (let i = 0, n = 0; i < p.length; i += 4, n++) {
     let r = p[i], g = p[i + 1], bl = p[i + 2];
+    if (kabur) {
+      const kr = kabur[i], kg = kabur[i + 1], kb = kabur[i + 2];
+      if (tj) { r += (r - kr) * tj; g += (g - kg) * tj; bl += (bl - kb) * tj; }
+      if (gl) { // layar: terang menyebar lembut
+        r = r + (255 - r) * (kr / 255) * gl; g = g + (255 - g) * (kg / 255) * gl; bl = bl + (255 - bl) * (kb / 255) * gl;
+      }
+    }
     const l = r * .3 + g * .59 + bl * .11;
     r = l + (r - l) * s; g = l + (g - l) * s; bl = l + (bl - l) * s;
     if (sep) {
@@ -772,6 +796,11 @@ function terapkanFilter(src, f, maks = 1100) {
     }
     r += hg; g += hg * .25 + hj; bl -= hg;
     r = (r - 128) * k + 128 + b; g = (g - 128) * k + 128 + b; bl = (bl - 128) * k + 128 + b;
+    r += tint[0]; g += tint[1]; bl += tint[2];
+    if (kl) { // lampu kilat: tengah terang, pinggir gelap
+      const dx = n % w - cx, dy = ((n / w) | 0) - cy, m = 1 + kl * (.55 - 1.3 * (dx * dx + dy * dy) / jauh);
+      r *= m; g *= m; bl *= m;
+    }
     if (pud) { r = pud + r * sisa; g = pud + g * sisa; bl = pud + bl * sisa; }
     if (vg) {
       const dx = n % w - cx, dy = ((n / w) | 0) - cy, m = 1 - vg * (dx * dx + dy * dy) / jauh;
@@ -1614,7 +1643,11 @@ async function profil() {
     h("div", { className: "ig-tab" }, tabs),
     isi),
     h("nav", { className: "ig-bawah" },
-      h("a", { href: "#/", "aria-label": "Beranda" }, ikon("rumah")),
+      h("a", { href: "#/", "aria-label": "Beranda", onclick: e => {
+        e.preventDefault();               // selalu ke layar depan, apa pun riwayat sebelumnya
+        jejak = [];
+        if (location.hash === "#/") router(); else location.hash = "#/";
+      } }, ikon("rumah")),
       h("button", { type: "button", "aria-label": "Reels", onclick: () => pilihTab("reels") }, ikon("reels")),
       h("button", { type: "button", "aria-label": "Buat momen", onclick: tambah }, ikon("tambah")),
       h("button", { type: "button", "aria-label": "Posts", onclick: () => pilihTab("post") }, ikon("kotak")),
