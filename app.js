@@ -651,8 +651,8 @@ async function pilihBingkai() {
     const i = jarak.indexOf(Math.min(...jarak));
     if (i !== aktif) tandai(i);
   }, { passive: true });
-  show(back("#/"), h("h2", { className: "geser-judul" }, "Pilih Bingkai"),
-    geser, nama, titik, btn("Pakai Bingkai Ini", kameraFoto));
+  show(back("#/"), h("h2", { className: "geser-judul" }, "Pilih Frame"),
+    geser, nama, titik, btn("Pakai Frame Ini", kameraFoto));
   geser.scrollLeft = posisi(aktif); tandai(aktif);
 }
 
@@ -907,7 +907,7 @@ async function kameraFoto() {
       h("div", { className: "cek" }, foto.map((c, i) => kecil(c, i, () => potret(i)))),
       h("div", { className: "row" },
         btn("Ulangi Semua", () => { foto.length = 0; potret(0); }, "ghost"),
-        btn("Masukkan ke Bingkai", pasang)));
+        btn("Masukkan ke Frame", pasang)));
   }
   // 3. baru dimasukkan ke bingkai, filter masih bisa dipilih di sini
   let filterAktif = FILTER[0];
