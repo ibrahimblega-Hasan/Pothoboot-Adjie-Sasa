@@ -1477,7 +1477,7 @@ async function cetakHalaman() {
   };
   const jumlah = () => MODE_CETAK[st.mode].jumlah;
   const isiSlot = () => st.slot.filter(Boolean);
-  const TEPI = [["Penuh", 1], ["Aman", .95], ["Lebih aman", .9]];   // printer foto sering memotong 1–3 mm di tepi
+  const TEPI = [["Penuh", 1], ["5 %", .95], ["10 %", .9]];   // printer foto sering memotong 1–3 mm di tepi
   const tataSekarang = () => {
     const t = tataKertas(st.mode, ukuran[isiSlot()[0]?.id]?.tegak ?? true), f = TEPI[st.tepi][1];
     if (f < 1) t.rect = t.rect.map(([x, y, w, h2]) => [x + w * (1 - f) / 2, y + h2 * (1 - f) / 2, w * f, h2 * f]);
