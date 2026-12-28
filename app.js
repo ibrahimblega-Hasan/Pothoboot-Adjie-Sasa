@@ -285,6 +285,10 @@ FRAMES.splice(1, 0, {
 });
 
 /* ---------- Bingkai perangko 3 foto ---------- */
+// Jimmy Script (gratis untuk pemakaian pribadi): taruh berkas JimmyScript-Rg.otf di folder fonts/. Kalau belum ada, otomatis pakai Dancing Script.
+let jimmyAda = false;
+const jimmyFont = new FontFace("Jimmy Script", "url(fonts/JimmyScript-Rg.otf)");
+jimmyFont.load().then(f => { document.fonts.add(f); jimmyAda = true; }).catch(() => {});
 document.fonts.add(new FontFace("Dancing Script", "url(fonts/dancing-script-latin-700-normal.woff2)", { weight: "700" }));
 FRAMES.splice(2, 0, {
   id: "perangko", label: "Perangko", arah: "lanskap", cetak: "2R",
@@ -1027,8 +1031,8 @@ function buatUkiran(W, H) {
   x.font = `700 ${24 * u}px 'Montserrat', 'Helvetica Neue', Arial, sans-serif`;
   x.fillText("A beautiful forever begins.", T, y0, W - 60 * u);
   x.save(); x.translate(T, y0 + 88 * u); x.rotate(-.11);          // nama sedikit miring ke atas, seperti pada gambar
-  x.font = `700 ${78 * u}px 'Dancing Script', cursive`;
-  x.strokeStyle = "#fff"; x.lineWidth = 1.6 * u; x.lineJoin = "round"; x.strokeText(C.nama, 0, 0, W - 80 * u);   // sedikit lebih tebal
+  x.font = jimmyAda ? `${88 * u}px 'Jimmy Script', cursive` : `700 ${78 * u}px 'Dancing Script', cursive`;
+  if (!jimmyAda) { x.strokeStyle = "#fff"; x.lineWidth = 1.6 * u; x.lineJoin = "round"; x.strokeText(C.nama, 0, 0, W - 80 * u); }   // Dancing Script dibuat sedikit lebih tebal
   x.fillText(C.nama, 0, 0, W - 80 * u);
   x.restore();
   x.font = `700 ${21 * u}px 'Montserrat', 'Helvetica Neue', Arial, sans-serif`;
@@ -1056,7 +1060,7 @@ function buatUkiran(W, H) {
   let lo = lebarMaks * .4, hi = lebarMaks;                    // persempit selama jumlah barisnya tetap
   for (let k = 0; k < 12; k++) { const mid = (lo + hi) / 2; bungkus(kalimat, mid).length > n ? lo = mid : hi = mid; }
   const barisDoa = [...bungkus(kalimat, hi), "", "Amin.."];
-  let yb = H - 56 * u - 46 * u - (barisDoa.length - 1) * tinggiBaris;
+  let yb = H - 56 * u - 120 * u - (barisDoa.length - 1) * tinggiBaris;
   barisDoa.forEach(b => { x.fillText(b, T, yb); yb += tinggiBaris; });
   x.shadowBlur = 6 * u; x.font = `500 ${16 * u}px 'Montserrat', 'Helvetica Neue', Arial, sans-serif`;
   x.fillText(C.tanggal || "wedding memories", T, H - 56 * u, W - 60 * u);
@@ -1089,7 +1093,7 @@ document.head.append(h("style", {}, `
 `));
 
 async function kameraVideo() {
-  await document.fonts.load("700 100px 'Dancing Script'").catch(() => {});
+  await Promise.all(["700 100px 'Dancing Script'", "96px 'Jimmy Script'"].map(f => document.fonts.load(f))).catch(() => {});
   const lanskap = draft.arahVideo === "lanskap";
   const [W, H] = lanskap ? [1280, 720] : [720, 1280];
   buatUkiran(W, H);
