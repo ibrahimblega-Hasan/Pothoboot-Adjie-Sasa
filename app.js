@@ -1399,6 +1399,7 @@ document.head.append(gayaHalaman, h("style", {}, `
 .cph-cetak{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border:0;border-radius:999px;background:linear-gradient(#8e2138,#6b1a2b);color:#fff;font:600 1rem "Playfair Display",Georgia,serif;cursor:pointer;box-shadow:0 6px 14px #7a263440}
 .cph-cetak svg{width:20px;height:20px}
 .cph-cetak:disabled{opacity:.45;box-shadow:none}
+.cph-pdf{width:100%;padding:8px;border:1px solid #d4af66;border-radius:999px;background:none;color:#7a2634;font:600 .76rem "Playfair Display",Georgia,serif;cursor:pointer}.cph-pdf:disabled{opacity:.45}
 .cph-tips{margin:0;text-align:center;font-size:.62rem;line-height:1.35;color:#8a6a5a}
 `));
 const slotEl = (foto, [x, y, w, t], tata) => {
@@ -1418,6 +1419,46 @@ function jalankanCetak(daftar, tata) {
     addEventListener("afterprint", bersih);
     Promise.all([...wadah.querySelectorAll("img")].map(i => i.decode().catch(() => {}))).then(() => setTimeout(() => { print(); setTimeout(selesai, 3000); }, 60));
   });
+}
+
+// PDF berukuran persis kertas (4R / 3R): cetak dari penampil PDF memakai "Ukuran sebenarnya", lebih andal daripada jendela cetak browser.
+async function buatPdf(daftar, tata) {
+  const pt = mm => mm * 72 / 25.4, PX = 300 / 25.4;                       // 300 dpi
+  const muat = src => new Promise((ok, gagal) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => ok(im); im.onerror = gagal; im.src = src; });
+  const gambar = [];
+  for (const x of daftar) {
+    const im = await muat(x.foto.mediaUrl), [, , w, t] = x.rect;
+    const cw = Math.round(w * PX), ch = Math.round(t * PX), c = h("canvas", { width: cw, height: ch }), g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, cw, ch);
+    const rs = im.naturalWidth / im.naturalHeight, rk = cw / ch;
+    if (Math.abs(rs - rk) / rk < .08) g.drawImage(im, 0, 0, cw, ch);       // hampir sama: penuhi kotak
+    else { const dw = rs > rk ? cw : ch * rs, dh = rs > rk ? cw / rs : ch; g.drawImage(im, (cw - dw) / 2, (ch - dh) / 2, dw, dh); }
+    const bl = await new Promise(r => c.toBlob(r, "image/jpeg", .95));
+    gambar.push({ b: new Uint8Array(await bl.arrayBuffer()), cw, ch });
+  }
+  let isi = "";
+  daftar.forEach((x, i) => {
+    const [px, py, w, t] = x.rect;
+    isi += `q ${pt(w).toFixed(2)} 0 0 ${pt(t).toFixed(2)} ${pt(px).toFixed(2)} ${pt(tata.ph - py - t).toFixed(2)} cm /I${i} Do Q\n`;
+  });
+  if (tata.potong) isi += `0.8 G 0.4 w [3 3] 0 d ` + (tata.potong === "v"
+    ? `${pt(tata.pw / 2).toFixed(2)} 0 m ${pt(tata.pw / 2).toFixed(2)} ${pt(tata.ph).toFixed(2)} l S\n`
+    : `0 ${pt(tata.ph / 2).toFixed(2)} m ${pt(tata.pw).toFixed(2)} ${pt(tata.ph / 2).toFixed(2)} l S\n`);
+  const enc = new TextEncoder(), bagian = [], ofs = [];
+  let len = 0;
+  const tulis = d => { const u = typeof d === "string" ? enc.encode(d) : d; bagian.push(u); len += u.length; };
+  const obj = (n, d) => { ofs[n] = len; tulis(`${n} 0 obj\n`); (Array.isArray(d) ? d : [d]).forEach(tulis); tulis("\nendobj\n"); };
+  const n = daftar.length;
+  tulis("%PDF-1.4\n");
+  obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pt(tata.pw).toFixed(2)} ${pt(tata.ph).toFixed(2)}] /Contents 4 0 R /Resources << /XObject << ${gambar.map((_, i) => `/I${i} ${5 + i} 0 R`).join(" ")} >> >> >>`);
+  obj(4, `<< /Length ${enc.encode(isi).length} >>\nstream\n${isi}endstream`);
+  gambar.forEach((g, i) => obj(5 + i, [`<< /Type /XObject /Subtype /Image /Width ${g.cw} /Height ${g.ch} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${g.b.length} >>\nstream\n`, g.b, "\nendstream"]));
+  const xref = len;
+  tulis(`xref\n0 ${5 + n}\n0000000000 65535 f \n` + ofs.slice(1).map(o => String(o).padStart(10, "0") + " 00000 n \n").join(""));
+  tulis(`trailer\n<< /Size ${5 + n} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(bagian, { type: "application/pdf" });
 }
 
 async function cetakHalaman() {
@@ -1458,6 +1499,7 @@ async function cetakHalaman() {
   const info = h("p", { className: "cph-info" }), tips = h("p", { className: "cph-tips" });
   const tray = h("div", { className: "cph-tray" }, "Memuat foto…");
   const tombol = h("button", { type: "button", className: "cph-cetak" }, svgKamera(IKON_PRINTER), h("span", {}, "Cetak Sekarang"));
+  const tombolPdf = h("button", { type: "button", className: "cph-pdf" }, "Simpan PDF ukuran pas (lebih aman untuk printer)");
   const chipMode = Object.entries(MODE_CETAK).map(([m, v]) =>
     h("button", { type: "button", "data-m": m, onclick: () => { gantiMode(m, true); segar(); } }, m, h("small", {}, v.kecil)));
   const semua = h("button", { type: "button", onclick: () => { const f = isiSlot()[0]; if (f) st.slot = st.slot.map(() => f); segar(); } }, "Isi semua kotak dengan foto ini");
@@ -1477,7 +1519,7 @@ async function cetakHalaman() {
     }), tata.potong && h("i", { className: "gpotong " + tata.potong }));
     chipMode.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === st.mode)));
     const nama = { "3R": "Kertas 3R · 3,5 × 5 in", "2R": "Strip 2R × 2 pada kertas 4R · 4 × 6 in" }[st.mode];
-    tips.textContent = `Di jendela cetak: pilih printer & kertas ${st.mode === "3R" ? "3R / 3,5×5 in" : "4R / 4×6 in"}, margin “Tidak ada”, skala 100%, header & footer mati.`;
+    tips.textContent = `Cetak dari PDF: buka PDF-nya, pilih kertas ${st.mode === "3R" ? "3R / 3,5×5 in" : "4R / 4×6 in"} & skala “Ukuran sebenarnya” (100%), jangan “Fit”.`;
     info.textContent = `${nama} · ${tata.pw > tata.ph ? "mendatar" : "tegak"}${!st.manual && n ? " · otomatis dari foto" : ""}`;
     semua.hidden = !(jumlah() > 1 && n && n < jumlah());
     kosongkan.hidden = !n;
@@ -1487,7 +1529,7 @@ async function cetakHalaman() {
       b.querySelector("b")?.remove();
       if (hitung[b.dataset.id] > 1) b.append(h("b", {}, "×" + hitung[b.dataset.id]));
     });
-    tombol.disabled = !n;
+    tombol.disabled = !n; tombolPdf.disabled = !n;
     tombol.lastChild.textContent = n ? "Cetak Sekarang" : "Pilih foto dulu";
   }
   tombol.onclick = async () => {
@@ -1498,12 +1540,24 @@ async function cetakHalaman() {
     if (mine === run) segar();
   };
 
+  tombolPdf.onclick = async () => {
+    const tata = tataSekarang(), daftar = st.slot.map((r, i) => r && { foto: r, rect: tata.rect[i] }).filter(Boolean);
+    if (!daftar.length) return;
+    tombolPdf.disabled = true; tombolPdf.textContent = "Menyiapkan PDF…";
+    try {
+      const url = URL.createObjectURL(await buatPdf(daftar, tata));
+      const a = h("a", { href: url, download: `cetak-${st.mode === "3R" ? "3R" : "4R"}.pdf` });
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) { console.error(e); toast("Gagal membuat PDF. Coba muat ulang."); }
+    tombolPdf.textContent = "Simpan PDF ukuran pas (lebih aman untuk printer)"; segar();
+  };
+
   show(h("div", { className: "cph" },
     h("div", { className: "cph-atas" }, back("#/feed"), h("h2", {}, "Cetak Foto"), h("i")),
     meja, info,
     h("div", { className: "cph-mode" }, chipMode),
     h("div", { className: "cph-bar" }, semua, kosongkan),
-    tray, tombol,
+    tray, tombol, tombolPdf,
     tips));
   segar();
 
