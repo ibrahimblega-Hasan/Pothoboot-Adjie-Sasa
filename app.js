@@ -1390,6 +1390,7 @@ document.head.append(gayaHalaman, h("style", {}, `
 .cph-bar button{flex:1;padding:7px 4px;border-radius:999px;border:1px solid #d4af66;background:none;color:#7a2634;font:600 .74rem "Playfair Display",Georgia,serif;cursor:pointer}
 .cph-bar button[aria-pressed=true]{background:#7a263414}
 .cph-bar button[hidden]{display:none}
+.cph-tepi{align-items:center}.cph-tepi span{font-size:.72rem;color:#8a6a5a}.cph-tepi button{padding:5px 4px}
 .cph-tray{display:flex;gap:6px;overflow-x:auto;padding:2px 1px 4px;scrollbar-width:none;min-height:62px;align-items:center;font-size:.78rem;color:#8a6a5a}
 .cph-tray::-webkit-scrollbar{display:none}
 .cph-tray button{position:relative;flex:0 0 auto;height:58px;padding:0;border:2px solid transparent;border-radius:8px;background:#fff;overflow:hidden;cursor:pointer}
@@ -1464,7 +1465,7 @@ async function buatPdf(daftar, tata) {
 async function cetakHalaman() {
   const mine = run, awal = cetakAwal;
   cetakAwal = null;
-  const st = { mode: "3R", manual: false, slot: [null], aktif: 0 };
+  const st = { mode: "3R", manual: false, slot: [null], aktif: 0, tepi: 1 };
   const ukuran = {};                                    // id -> { q, tegak }
   let rows = [];
   const dimensi = async r => {
@@ -1476,7 +1477,12 @@ async function cetakHalaman() {
   };
   const jumlah = () => MODE_CETAK[st.mode].jumlah;
   const isiSlot = () => st.slot.filter(Boolean);
-  const tataSekarang = () => tataKertas(st.mode, ukuran[isiSlot()[0]?.id]?.tegak ?? true);
+  const TEPI = [["Penuh", 1], ["Aman", .95], ["Lebih aman", .9]];   // printer foto sering memotong 1–3 mm di tepi
+  const tataSekarang = () => {
+    const t = tataKertas(st.mode, ukuran[isiSlot()[0]?.id]?.tegak ?? true), f = TEPI[st.tepi][1];
+    if (f < 1) t.rect = t.rect.map(([x, y, w, h2]) => [x + w * (1 - f) / 2, y + h2 * (1 - f) / 2, w * f, h2 * f]);
+    return t;
+  };
   function gantiMode(m, manual) {
     st.mode = m; st.manual = st.manual || manual;
     st.slot = Array.from({ length: jumlah() }, (_, i) => st.slot[i] || null);
@@ -1502,6 +1508,7 @@ async function cetakHalaman() {
   const tombolPdf = h("button", { type: "button", className: "cph-pdf" }, "Simpan PDF ukuran pas (lebih aman untuk printer)");
   const chipMode = Object.entries(MODE_CETAK).map(([m, v]) =>
     h("button", { type: "button", "data-m": m, onclick: () => { gantiMode(m, true); segar(); } }, m, h("small", {}, v.kecil)));
+  const chipTepi = TEPI.map(([nama], i) => h("button", { type: "button", onclick: () => { st.tepi = i; segar(); } }, nama));
   const semua = h("button", { type: "button", onclick: () => { const f = isiSlot()[0]; if (f) st.slot = st.slot.map(() => f); segar(); } }, "Isi semua kotak dengan foto ini");
   const kosongkan = h("button", { type: "button", onclick: () => { st.slot = st.slot.map(() => null); st.aktif = 0; if (!st.manual) gantiMode("3R", false); segar(); } }, "Kosongkan");
 
@@ -1517,6 +1524,7 @@ async function cetakHalaman() {
       if (r) el.append(h("button", { type: "button", className: "cph-x", "aria-label": "Hapus foto", onclick: e => { e.stopPropagation(); hapus(i); } }, "×"));
       return el;
     }), tata.potong && h("i", { className: "gpotong " + tata.potong }));
+    chipTepi.forEach((b, i) => b.setAttribute("aria-pressed", String(i === st.tepi)));
     chipMode.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === st.mode)));
     const nama = { "3R": "Kertas 3R · 3,5 × 5 in", "2R": "Strip 2R × 2 pada kertas 4R · 4 × 6 in" }[st.mode];
     tips.textContent = `Cetak dari PDF: buka PDF-nya, pilih kertas ${st.mode === "3R" ? "3R / 3,5×5 in" : "4R / 4×6 in"} & skala “Ukuran sebenarnya” (100%), jangan “Fit”.`;
@@ -1557,6 +1565,7 @@ async function cetakHalaman() {
     meja, info,
     h("div", { className: "cph-mode" }, chipMode),
     h("div", { className: "cph-bar" }, semua, kosongkan),
+    h("div", { className: "cph-bar cph-tepi" }, h("span", {}, "Tepi:"), chipTepi),
     tray, tombol, tombolPdf,
     tips));
   segar();
