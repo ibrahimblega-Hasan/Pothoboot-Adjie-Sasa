@@ -651,8 +651,8 @@ async function pilihBingkai() {
     const i = jarak.indexOf(Math.min(...jarak));
     if (i !== aktif) tandai(i);
   }, { passive: true });
-  show(back("#/"), h("h2", { className: "geser-judul" }, "Pilih Frame"),
-    geser, nama, titik, btn("Pakai Frame Ini", kameraFoto));
+  show(back("#/"), h("h2", { className: "geser-judul" }, "Pilih Bingkai"),
+    geser, nama, titik, btn("Pakai Bingkai Ini", kameraFoto));
   geser.scrollLeft = posisi(aktif); tandai(aktif);
 }
 
@@ -907,7 +907,7 @@ async function kameraFoto() {
       h("div", { className: "cek" }, foto.map((c, i) => kecil(c, i, () => potret(i)))),
       h("div", { className: "row" },
         btn("Ulangi Semua", () => { foto.length = 0; potret(0); }, "ghost"),
-        btn("Masukkan ke Frame", pasang)));
+        btn("Masukkan ke Bingkai", pasang)));
   }
   // 3. baru dimasukkan ke bingkai, filter masih bisa dipilih di sini
   let filterAktif = FILTER[0];
@@ -1358,8 +1358,9 @@ document.head.append(gayaHalaman, h("style", {}, `
 @media screen{#cetak{display:none}}
 @media print{
   body>*:not(#cetak){display:none!important}
-  html,body{margin:0!important;padding:0!important;background:#fff!important}
-  #cetak{display:block;position:fixed;inset:0;background:#fff}
+  html,body{margin:0!important;padding:0!important;background:#fff!important;width:auto!important;height:auto!important;min-height:0!important;overflow:visible!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #cetak{display:block;position:absolute;left:0;top:0;width:var(--pw);height:var(--ph);overflow:hidden;background:#fff;break-inside:avoid;page-break-inside:avoid}
+  .slot{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 .slot{position:absolute;overflow:hidden}
 .slot img{width:100%;height:100%;object-fit:contain;display:block}
@@ -1409,7 +1410,7 @@ const slotEl = (foto, [x, y, w, t], tata) => {
 function jalankanCetak(daftar, tata) {
   gayaHalaman.textContent = `@page{size:${tata.pw}mm ${tata.ph}mm;margin:0}`;
   document.getElementById("cetak")?.remove();
-  const wadah = h("div", { id: "cetak" },
+  const wadah = h("div", { id: "cetak", style: `--pw:${tata.pw}mm;--ph:${tata.ph}mm` },
     ...daftar.map(x => slotEl(x.foto, x.rect, tata)), tata.potong && h("i", { className: "gpotong " + tata.potong }));
   document.body.append(wadah);
   return new Promise(selesai => {
