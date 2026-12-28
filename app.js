@@ -108,11 +108,11 @@ const KERTAS_KARTU = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 2
 
 document.head.append(h("style", {}, `
 .pembuka{background:${svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180"><filter id="n" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="4" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .4 0 0 0 0 .34 0 0 0 0 .26 1.4 0 0 0 -.62"/></filter><rect width="180" height="180" filter="url(#n)" opacity=".28"/></svg>`)},radial-gradient(circle at 50% 45%,#fffdf8,#f8f2e6 60%,#f1e8d6);gap:30px}
-.pembuka::before,.pembuka::after{content:"";position:absolute;width:min(74vw,320px);aspect-ratio:1;background:${svgUri(SAKURA_POJOK)} center/contain no-repeat;color:inherit;text-shadow:none;letter-spacing:0;font-size:0;pointer-events:none}
-.pembuka::before{top:0;left:0}
-.pembuka::after{bottom:0;right:0;left:auto;top:auto;width:min(42vw,170px);transform:rotate(180deg)}
+.pembuka::before,.pembuka::after{content:"";position:absolute;z-index:0;pointer-events:none;background-repeat:no-repeat;background-size:100% 100%;color:inherit;text-shadow:none;letter-spacing:0;font-size:0}
+.pembuka::before{top:0;right:0;width:min(72vw,380px);aspect-ratio:720/733;background-image:url(bunga-atas.png)}
+.pembuka::after{bottom:0;left:0;width:min(72vw,380px);aspect-ratio:720/713;background-image:url(bunga-bawah.png)}
 .pembuka .hint{position:relative;z-index:2;text-shadow:0 0 8px #fff,0 0 8px #fff;color:#7a2634;font:italic 500 1.2rem "Cormorant",Georgia,serif;letter-spacing:1px}
-.pembuka .amplop{width:min(330px,86vw)}
+.pembuka .amplop{width:min(330px,86vw);z-index:1}
 .pembuka .a-belakang{background:${svgUri(AMPLOP_DALAM)} center/100% 100%;border-radius:4px;box-shadow:0 20px 34px #43101a66,0 2px 4px #43101a80}
 .pembuka .a-depan{clip-path:none;background:${svgUri(AMPLOP_DEPAN)} center/100% 100% no-repeat}
 .pembuka .a-depan::after{content:none}
@@ -124,7 +124,7 @@ document.head.append(h("style", {}, `
 .pembuka .a-kartu .a-kecil{font:500 .66rem "Cinzel",Georgia,serif;letter-spacing:3px;color:#a8202f}
 .pembuka.open .a-kartu{transform:translateY(-86%) scale(1.08)}
 .pembuka.open .amplop{transform:translateY(70px)}
-.kelopak{position:absolute;top:-30px;left:var(--x);width:var(--s);aspect-ratio:24/38;background:${svgUri(KELOPAK)} center/contain no-repeat;pointer-events:none;animation:kelopak var(--d) linear var(--t) infinite}
+.kelopak{display:none!important;position:absolute;top:-30px;left:var(--x);width:var(--s);aspect-ratio:24/38;background:${svgUri(KELOPAK)} center/contain no-repeat;pointer-events:none;animation:kelopak var(--d) linear var(--t) infinite}
 @keyframes kelopak{0%{transform:translate(0,0) rotate(0);opacity:0}10%{opacity:.9}50%{transform:translate(30px,52dvh) rotate(200deg)}100%{transform:translate(-20px,108dvh) rotate(420deg);opacity:.4}}
 @media (prefers-reduced-motion:reduce){.kelopak{display:none}}
 `));
