@@ -1011,41 +1011,37 @@ function mawarEmas(img) {
   return c;
 }
 function buatUkiran(W, H) {
+  // hanya tulisan (digambar lewat kode) di atas video tamu, gaya story: judul kecil, nama besar dengan huruf sambung, subjudul
   const c = lapisUkiran, x = c.getContext("2d");
   c.width = W; c.height = H;
-  const T = W / 2; // garis tengah
-  const bayang = x.createLinearGradient(0, H - 460, 0, H);
-  bayang.addColorStop(0, "#0000"); bayang.addColorStop(1, "#000c");
-  x.fillStyle = bayang; x.fillRect(0, H - 460, W, 460);
-  const emas = x.createLinearGradient(0, 0, W, H);
-  emas.addColorStop(0, "#f6e6bb"); emas.addColorStop(.3, "#cda85f"); emas.addColorStop(.55, "#f8e9c0");
-  emas.addColorStop(.8, "#c9a256"); emas.addColorStop(1, "#f1dca4");
-  x.fillStyle = x.strokeStyle = emas; x.lineCap = "round";
-  x.shadowColor = "#0007"; x.shadowBlur = 4; x.shadowOffsetY = 1;
-  x.lineWidth = 1.2; x.strokeRect(18, 18, W - 36, H - 36);
-  const cermin = gambar => { gambar(x); x.save(); x.translate(W, 0); x.scale(-1, 1); gambar(x); x.restore(); };
-  cermin(sudutAtasKiri);
-  // sulur halus di bawah nama
-  cermin(x => {
-    x.save(); x.translate(T - 360, H - 1280);
-    gores(x, [356, 1222, 310, 1204, 270, 1244, 200, 1236, 160, 1231, 150, 1206, 172, 1200, 188, 1197, 194, 1214, 182, 1216], 3);
-    gores(x, [320, 1232, 280, 1256, 240, 1254, 205, 1242], 1.8);
-    daun(x, 268, 1240, 2.5, 18); daun(x, 236, 1244, .6, 18);
-    x.restore();
+  const u = Math.min(W, H * .62) / 720, T = W / 2;       // skala: potret 720 lebar, lanskap menyesuaikan tinggi
+  const atas = x.createLinearGradient(0, 0, 0, H * .42);
+  atas.addColorStop(0, "#0006"); atas.addColorStop(1, "#0000");
+  x.fillStyle = atas; x.fillRect(0, 0, W, H * .42);
+  const bawah = x.createLinearGradient(0, H * .78, 0, H);
+  bawah.addColorStop(0, "#0000"); bawah.addColorStop(1, "#0008");
+  x.fillStyle = bawah; x.fillRect(0, H * .78, W, H * .22);
+  x.textAlign = "center"; x.textBaseline = "alphabetic";
+  x.shadowColor = "#0009"; x.shadowBlur = 10 * u; x.shadowOffsetY = 2 * u; x.fillStyle = "#fff";
+  const y0 = H * (W > H ? .2 : .175);
+  x.font = `700 ${24 * u}px 'Montserrat', 'Helvetica Neue', Arial, sans-serif`;
+  x.fillText("A beautiful forever begins.", T, y0, W - 60 * u);
+  x.save(); x.translate(T, y0 + 88 * u); x.rotate(-.11);          // nama sedikit miring ke atas, seperti pada gambar
+  x.font = `700 ${78 * u}px 'Dancing Script', cursive`;
+  x.strokeStyle = "#fff"; x.lineWidth = 1.6 * u; x.lineJoin = "round"; x.strokeText(C.nama, 0, 0, W - 80 * u);   // sedikit lebih tebal
+  x.fillText(C.nama, 0, 0, W - 80 * u);
+  x.restore();
+  x.font = `700 ${21 * u}px 'Montserrat', 'Helvetica Neue', Arial, sans-serif`;
+  x.fillText("A Sacred Promise", T, y0 + 140 * u, W - 60 * u);
+  // "story  reels  post" di pojok kanan atas
+  x.textAlign = "right"; x.font = `700 ${22 * u}px 'Montserrat', 'Helvetica Neue', Arial, sans-serif`;
+  const ya = 56 * u, jarak = 16 * u; let xr = W - 28 * u;
+  [["post", 1], ["reels", .65], ["story", 1]].forEach(([t, a]) => {
+    x.globalAlpha = a; x.fillText(t, xr, ya); xr -= x.measureText(t).width + jarak;
   });
-  // rangkaian mawar emas di kedua pojok bawah
-  if (bungaBawah.naturalWidth) {
-    const mawar = mawarEmas(bungaBawah), w = 250, t = w * mawar.height / mawar.width;
-    cermin(x => { x.save(); x.translate(250, 0); x.scale(-1, 1); x.drawImage(mawar, 0, H - t - 6, w, t); x.restore(); });
-  }
-  daun(x, T, H - 58, -Math.PI / 2, 24); daun(x, T, H - 58, -2.35, 16); daun(x, T, H - 58, -.79, 16); bulat(x, T, H - 44, 3);
-  x.textAlign = "center"; x.fillStyle = "#f3dfae";
-  x.letterSpacing = "8px";
-  x.font = "500 21px Cinzel, serif"; x.fillText("THE WEDDING OF", T + 4, H - 268);
-  if (C.tanggal) { x.font = "500 18px Cinzel, serif"; x.fillText(C.tanggal, T + 4, H - 146, 440); }
-  x.letterSpacing = "0px";
-  x.fillStyle = "#fffaf0";
-  x.font = "88px 'Pinyon Script', cursive"; x.fillText(C.nama, T, H - 185, 540);
+  x.globalAlpha = 1; x.textAlign = "center";
+  x.shadowBlur = 6 * u; x.font = `500 ${16 * u}px 'Montserrat', 'Helvetica Neue', Arial, sans-serif`;
+  x.fillText(C.tanggal || "wedding memories", T, H - 56 * u, W - 60 * u);
 }
 function gambarVideo(x, v, mirror) {
   const { width: W, height: H } = x.canvas;
@@ -1075,8 +1071,7 @@ document.head.append(h("style", {}, `
 `));
 
 async function kameraVideo() {
-  await Promise.all(["96px 'Pinyon Script'", "500 34px Cinzel"].map(f => document.fonts.load(f))).catch(() => {});
-  await bungaBawah.decode().catch(() => {});
+  await document.fonts.load("700 100px 'Dancing Script'").catch(() => {});
   const lanskap = draft.arahVideo === "lanskap";
   const [W, H] = lanskap ? [1280, 720] : [720, 1280];
   buatUkiran(W, H);
@@ -1477,7 +1472,7 @@ async function cetakHalaman() {
   };
   const jumlah = () => MODE_CETAK[st.mode].jumlah;
   const isiSlot = () => st.slot.filter(Boolean);
-  const TEPI = [["Penuh", 1], ["5 %", .95], ["10 %", .9]];   // printer foto sering memotong 1–3 mm di tepi
+  const TEPI = [["Penuh", 1], ["Aman", .95], ["Lebih aman", .9]];   // printer foto sering memotong 1–3 mm di tepi
   const tataSekarang = () => {
     const t = tataKertas(st.mode, ukuran[isiSlot()[0]?.id]?.tegak ?? true), f = TEPI[st.tepi][1];
     if (f < 1) t.rect = t.rect.map(([x, y, w, h2]) => [x + w * (1 - f) / 2, y + h2 * (1 - f) / 2, w * f, h2 * f]);
