@@ -1040,6 +1040,24 @@ function buatUkiran(W, H) {
     x.globalAlpha = a; x.fillText(t, xr, ya); xr -= x.measureText(t).width + jarak;
   });
   x.globalAlpha = 1; x.textAlign = "center";
+  // doa di tengah bawah, rata tengah, baris dibuat seimbang (tidak ada baris yang jauh lebih pendek)
+  x.textAlign = "center"; x.shadowBlur = 8 * u; x.font = `700 ${17 * u}px 'Montserrat', 'Helvetica Neue', Arial, sans-serif`;
+  const lebarMaks = Math.min(W * .8, 520 * u), tinggiBaris = 25 * u;
+  const bungkus = (teks, lebar) => {
+    const hasil = []; let baris = "";
+    for (const kata of teks.split(" ")) {
+      const coba = baris ? baris + " " + kata : kata;
+      if (baris && x.measureText(coba).width > lebar) { hasil.push(baris); baris = kata; } else baris = coba;
+    }
+    return hasil.concat(baris);
+  };
+  const kalimat = "Semoga menjadi awal perjalanan rumah tangga yang penuh cinta, kebahagiaan, dan keberkahan.";
+  const n = bungkus(kalimat, lebarMaks).length;
+  let lo = lebarMaks * .4, hi = lebarMaks;                    // persempit selama jumlah barisnya tetap
+  for (let k = 0; k < 12; k++) { const mid = (lo + hi) / 2; bungkus(kalimat, mid).length > n ? lo = mid : hi = mid; }
+  const barisDoa = [...bungkus(kalimat, hi), "", "Amin.."];
+  let yb = H - 56 * u - 46 * u - (barisDoa.length - 1) * tinggiBaris;
+  barisDoa.forEach(b => { x.fillText(b, T, yb); yb += tinggiBaris; });
   x.shadowBlur = 6 * u; x.font = `500 ${16 * u}px 'Montserrat', 'Helvetica Neue', Arial, sans-serif`;
   x.fillText(C.tanggal || "wedding memories", T, H - 56 * u, W - 60 * u);
 }
