@@ -285,6 +285,8 @@ FRAMES.splice(1, 0, {
 });
 
 /* ---------- Bingkai perangko 3 foto ---------- */
+document.fonts.add(new FontFace("Aileron", "url(fonts/aileron-latin-700-normal.woff2)", { weight: "700" }));
+document.fonts.add(new FontFace("Aileron", "url(fonts/aileron-latin-400-normal.woff2)", { weight: "400" }));
 // Jimmy Script (gratis untuk pemakaian pribadi): taruh berkas JimmyScript-Rg.otf di folder fonts/. Kalau belum ada, otomatis pakai Dancing Script.
 let jimmyAda = false;
 const jimmyFont = new FontFace("Jimmy Script", "url(fonts/JimmyScript-Rg.otf)");
@@ -1028,24 +1030,25 @@ function buatUkiran(W, H) {
   x.textAlign = "center"; x.textBaseline = "alphabetic";
   x.shadowColor = "#0009"; x.shadowBlur = 10 * u; x.shadowOffsetY = 2 * u; x.fillStyle = "#fff";
   const y0 = H * (W > H ? .2 : .175);
-  x.font = `700 ${24 * u}px 'Montserrat', 'Helvetica Neue', Arial, sans-serif`;
+  x.font = `700 ${24 * u}px Aileron, 'Helvetica Neue', Arial, sans-serif`;
   x.fillText("A beautiful forever begins.", T, y0, W - 60 * u);
   x.save(); x.translate(T, y0 + 88 * u); x.rotate(-.11);          // nama sedikit miring ke atas, seperti pada gambar
   x.font = jimmyAda ? `${88 * u}px 'Jimmy Script', cursive` : `700 ${78 * u}px 'Dancing Script', cursive`;
   if (!jimmyAda) { x.strokeStyle = "#fff"; x.lineWidth = 1.6 * u; x.lineJoin = "round"; x.strokeText(C.nama, 0, 0, W - 80 * u); }   // Dancing Script dibuat sedikit lebih tebal
   x.fillText(C.nama, 0, 0, W - 80 * u);
   x.restore();
-  x.font = `700 ${21 * u}px 'Montserrat', 'Helvetica Neue', Arial, sans-serif`;
+  x.font = `700 ${21 * u}px Aileron, 'Helvetica Neue', Arial, sans-serif`;
   x.fillText("A Sacred Promise", T, y0 + 140 * u, W - 60 * u);
   // "story  reels  post" di pojok kanan atas
-  x.textAlign = "right"; x.font = `700 ${22 * u}px 'Montserrat', 'Helvetica Neue', Arial, sans-serif`;
+  x.textAlign = "right"; x.font = `700 ${22 * u}px Aileron, 'Helvetica Neue', Arial, sans-serif`;
   const ya = 56 * u, jarak = 16 * u; let xr = W - 28 * u;
-  [["post", 1], ["reels", .65], ["story", 1]].forEach(([t, a]) => {
-    x.globalAlpha = a; x.fillText(t, xr, ya); xr -= x.measureText(t).width + jarak;
+  [["post", 700], ["reels", 400], ["story", 700]].forEach(([t, bobot]) => {      // "reels" tidak tebal
+    x.font = `${bobot} ${22 * u}px Aileron, 'Helvetica Neue', Arial, sans-serif`;
+    x.fillText(t, xr, ya); xr -= x.measureText(t).width + jarak;
   });
-  x.globalAlpha = 1; x.textAlign = "center";
+  x.textAlign = "center";
   // doa di tengah bawah, rata tengah, baris dibuat seimbang (tidak ada baris yang jauh lebih pendek)
-  x.textAlign = "center"; x.shadowBlur = 8 * u; x.font = `700 ${17 * u}px 'Montserrat', 'Helvetica Neue', Arial, sans-serif`;
+  x.textAlign = "center"; x.shadowBlur = 8 * u; x.font = `700 ${17 * u}px Aileron, 'Helvetica Neue', Arial, sans-serif`;
   const lebarMaks = Math.min(W * .8, 520 * u), tinggiBaris = 25 * u;
   const bungkus = (teks, lebar) => {
     const hasil = []; let baris = "";
@@ -1062,7 +1065,7 @@ function buatUkiran(W, H) {
   const barisDoa = [...bungkus(kalimat, hi), "", "Amin.."];
   let yb = H - 56 * u - 120 * u - (barisDoa.length - 1) * tinggiBaris;
   barisDoa.forEach(b => { x.fillText(b, T, yb); yb += tinggiBaris; });
-  x.shadowBlur = 6 * u; x.font = `500 ${16 * u}px 'Montserrat', 'Helvetica Neue', Arial, sans-serif`;
+  x.shadowBlur = 6 * u; x.font = `700 ${16 * u}px Aileron, 'Helvetica Neue', Arial, sans-serif`;
   x.fillText(C.tanggal || "wedding memories", T, H - 56 * u, W - 60 * u);
 }
 function gambarVideo(x, v, mirror) {
@@ -1093,7 +1096,7 @@ document.head.append(h("style", {}, `
 `));
 
 async function kameraVideo() {
-  await Promise.all(["700 100px 'Dancing Script'", "96px 'Jimmy Script'"].map(f => document.fonts.load(f))).catch(() => {});
+  await Promise.all(["700 100px 'Dancing Script'", "96px 'Jimmy Script'", "700 30px Aileron", "400 30px Aileron"].map(f => document.fonts.load(f))).catch(() => {});
   const lanskap = draft.arahVideo === "lanskap";
   const [W, H] = lanskap ? [1280, 720] : [720, 1280];
   buatUkiran(W, H);
