@@ -428,6 +428,20 @@ FRAMES.splice(1, 0, {
   hias(x) { if (gambarOval.naturalWidth) x.drawImage(gambarOval, 0, 0, W, H); }
 });
 
+/* ---------- Bingkai Together Forever 2 foto (templat dari file bingkai-bersama.png; jendela foto dilubangi) ---------- */
+const gambarBersama = muat("bingkai-bersama.png");
+const SLOT_BERSAMA = [[105.6, 171.9, 389.9, 576.4], [105.6, 891, 389.9, 512.4]].map(([x0, y0, w, h2]) => [x0 - 2, y0 - 2, w + 4, h2 + 4]);   // lebih besar 2 px: tepi foto terselip di bawah bingkai
+FRAMES.splice(1, 0, {
+  id: "bersama", label: "Together Forever", arah: "lanskap", cetak: "2R",
+  ukuran: { potret: { w: 600, h: 1800, slots: SLOT_BERSAMA }, lanskap: { w: 600, h: 1800, slots: SLOT_BERSAMA } },
+  gambar(x) {
+    x.fillStyle = "#6e1f14"; x.fillRect(0, 0, W, H);
+    x.fillStyle = "#e6e0d2"; SLOTS.forEach(s => x.fillRect(...s));
+    if (gambarBersama.naturalWidth) x.drawImage(gambarBersama, 0, 0, W, H);
+  },
+  hias(x) { if (gambarBersama.naturalWidth) x.drawImage(gambarBersama, 0, 0, W, H); }
+});
+
 /* ---------- Bingkai putih klasik 1 foto ---------- */
 FRAMES.splice(1, 0, {
   id: "putih", label: "Putih Klasik", arah: "potret", cetak: "3R",
@@ -651,7 +665,7 @@ document.head.append(h("style", {}, `
 
 async function pilihBingkai() {
   await Promise.all(["110px 'Great Vibes'", "92px 'Pinyon Script'", "500 32px Cinzel", "700 100px 'Dancing Script'"].map(f => document.fonts.load(f))).catch(() => {});
-  await Promise.all([bungaAtas, bungaBawah, ...stikerLucu, gambarStruk, gambarFilm, gambarTiket, gambarOval].map(i => i.decode().catch(() => {})));
+  await Promise.all([bungaAtas, bungaBawah, ...stikerLucu, gambarStruk, gambarFilm, gambarTiket, gambarOval, gambarBersama].map(i => i.decode().catch(() => {})));
   const kartu = FRAMES.map((f, i) => {
     ukur(f);
     const cv = h("canvas", { width: W, height: H }), x = cv.getContext("2d");
