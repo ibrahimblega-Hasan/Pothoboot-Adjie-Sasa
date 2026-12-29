@@ -1190,8 +1190,10 @@ async function kameraVideo() {
     }
   };
   const fromFile = fileFallback("video/*", f => {
+    // Video diperkecil lewat pemrosesan (±1,8 Mbps), jadi ukuran asli dari HP tidak dibatasi. Batas 25 MB hanya jika tidak bisa diproses.
+    if (bisaBingkai) return /^video\/|^$/.test(f.type) ? olahGaleri(f) : toast("Pilih file video");
     if (f.size > 25e6 || !/mp4|webm|quicktime/.test(f.type)) return toast("Pilih video MP4/MOV/WebM maksimal 25 MB");
-    bisaBingkai ? olahGaleri(f) : done(f);
+    done(f);
   });
   const galeriHp = fromFile[0];
   galeriHp.className = "bulat"; galeriHp.setAttribute("aria-label", "Pilih dari HP");
