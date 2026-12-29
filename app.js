@@ -1154,9 +1154,44 @@ async function kameraVideo() {
     record(rekaman, ["video/mp4", "video/webm;codecs=vp8,opus", "video/webm"], C.maksVideoDetik,
       s => badge.textContent = `● ${s} / ${C.maksVideoDetik} dtk`, done, { videoBitsPerSecond: 1800000 });
   } });
+  // video dari galeri: diputar ke kanvas lalu direkam ulang bersama tulisan (waktunya sama dengan panjang videonya)
+  const olahGaleri = async f => {
+    const url = URL.createObjectURL(f), vf = h("video", { playsInline: true, preload: "auto", src: url });
+    const lepas = () => URL.revokeObjectURL(url);
+    try {
+      await new Promise((ok, gagal) => { vf.onloadedmetadata = ok; vf.onerror = gagal; });
+      if (vf.duration > C.maksVideoDetik + 1) { toast(`Video maksimal ${C.maksVideoDetik} detik`); return lepas(); }
+      const pot = vf.videoHeight >= vf.videoWidth, [w, hh] = pot ? [720, 1280] : [1280, 720];
+      const c2 = h("canvas", { width: w, height: hh }), x2 = c2.getContext("2d");
+      buatUkiran(w, hh);
+      let suara = [];
+      try {                                                    // suara asli video ikut direkam (tanpa terdengar saat diproses)
+        const ac = new (window.AudioContext || window.webkitAudioContext)(), dest = ac.createMediaStreamDestination();
+        ac.createMediaElementSource(vf).connect(dest); suara = dest.stream.getAudioTracks();
+      } catch { vf.muted = true; }
+      await vf.play();
+      [...arah, putar, fromFile[0], rec].forEach(t => t.disabled = true);
+      badge.className = "merekam"; badge.textContent = "Memproses videonya…";
+      const aliran = new MediaStream([...c2.captureStream(30).getVideoTracks(), ...suara]);
+      record(aliran, ["video/mp4", "video/webm;codecs=vp8,opus", "video/webm"], C.maksVideoDetik + 1,
+        s => badge.textContent = `Memproses videonya… ${s} / ${Math.ceil(vf.duration)} dtk`,
+        blob => { lepas(); done(blob); }, { videoBitsPerSecond: 1800000 });
+      const mulai = recorder;
+      vf.onended = () => mulai.state === "recording" && mulai.stop();
+      const lukis = () => {
+        if (!cv.isConnected || mulai.state !== "recording") return;
+        gambarVideo(x2, vf, false);
+        requestAnimationFrame(lukis);
+      };
+      lukis();
+    } catch (e) {
+      console.error(e); lepas(); buatUkiran(W, H);
+      toast("Video tidak bisa diproses, dikirim apa adanya"); done(f);
+    }
+  };
   const fromFile = fileFallback("video/*", f => {
     if (f.size > 25e6 || !/mp4|webm|quicktime/.test(f.type)) return toast("Pilih video MP4/MOV/WebM maksimal 25 MB");
-    done(f);
+    bisaBingkai ? olahGaleri(f) : done(f);
   });
   const galeriHp = fromFile[0];
   galeriHp.className = "bulat"; galeriHp.setAttribute("aria-label", "Pilih dari HP");
