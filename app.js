@@ -1070,7 +1070,7 @@ function buatUkiran(W, H) {
   x.lineJoin = "round"; x.lineCap = "round"; x.strokeStyle = "#fff";
   // tebal tapi lembut: garis tepi dibulatkan + cahaya putih tipis, lalu bayangan gelap halus agar tetap terbaca
   x.shadowColor = "#ffffff59"; x.shadowBlur = 14 * u; x.shadowOffsetY = 0;
-  x.lineWidth = (jimmyAda ? 3.4 : 2.4) * u; x.strokeText(C.nama, 0, 0, W - 80 * u);
+  x.lineWidth = (jimmyAda ? 6.5 : 2.4) * u; x.strokeText(C.nama, 0, 0, W - 80 * u);
   x.shadowColor = "#0009"; x.shadowBlur = 10 * u; x.shadowOffsetY = 2 * u;
   x.strokeText(C.nama, 0, 0, W - 80 * u); x.fillText(C.nama, 0, 0, W - 80 * u);
   x.restore();
