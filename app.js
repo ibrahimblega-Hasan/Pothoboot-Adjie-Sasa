@@ -1067,8 +1067,12 @@ function buatUkiran(W, H) {
   x.fillText("A beautiful forever begins.", T, y0, W - 60 * u);
   x.save(); x.translate(T, y0 + 88 * u); x.rotate(-.11);          // nama sedikit miring ke atas, seperti pada gambar
   x.font = jimmyAda ? `${88 * u}px 'Jimmy Script', cursive` : `700 ${78 * u}px 'Dancing Script', cursive`;
-  if (!jimmyAda) { x.strokeStyle = "#fff"; x.lineWidth = 1.6 * u; x.lineJoin = "round"; x.strokeText(C.nama, 0, 0, W - 80 * u); }   // Dancing Script dibuat sedikit lebih tebal
-  x.fillText(C.nama, 0, 0, W - 80 * u);
+  x.lineJoin = "round"; x.lineCap = "round"; x.strokeStyle = "#fff";
+  // tebal tapi lembut: garis tepi dibulatkan + cahaya putih tipis, lalu bayangan gelap halus agar tetap terbaca
+  x.shadowColor = "#ffffff59"; x.shadowBlur = 14 * u; x.shadowOffsetY = 0;
+  x.lineWidth = (jimmyAda ? 3.4 : 2.4) * u; x.strokeText(C.nama, 0, 0, W - 80 * u);
+  x.shadowColor = "#0009"; x.shadowBlur = 10 * u; x.shadowOffsetY = 2 * u;
+  x.strokeText(C.nama, 0, 0, W - 80 * u); x.fillText(C.nama, 0, 0, W - 80 * u);
   x.restore();
   x.font = `700 ${21 * u}px Aileron, 'Helvetica Neue', Arial, sans-serif`;
   x.fillText("A Sacred Promise", T, y0 + 140 * u, W - 60 * u);
