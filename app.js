@@ -409,6 +409,25 @@ FRAMES.splice(1, 0, {
   }
 });
 
+/* ---------- Bingkai hijau oval 2 foto (templat dari file bingkai-oval.png; jendela oval dilubangi) ---------- */
+const gambarOval = muat("bingkai-oval.png");
+const ELIPS_OVAL = [[262.8, 461.3, 331.3, 513.8, 2.46], [323.4, 1323.5, 343.2, 503.0, .16]];   // tengah x, tengah y, lebar, tinggi, sudut(°)
+const SLOT_OVAL = ELIPS_OVAL.map(([cx, cy, w, h2]) => [cx - w / 2, cy - h2 / 2, w, h2]);
+function bentukOval(x, slot) {
+  const i = SLOT_OVAL.findIndex(s => s[0] === slot[0] && s[1] === slot[1]), [cx, cy, w, h2, sd] = ELIPS_OVAL[Math.max(0, i)];
+  x.beginPath(); x.ellipse(cx, cy, w / 2 + 5, h2 / 2 + 5, sd * Math.PI / 180, 0, Math.PI * 2);   // sedikit lebih besar, ujung foto terselip di bawah cincin
+}
+FRAMES.splice(1, 0, {
+  id: "oval", label: "Hijau Oval", arah: "lanskap", cetak: "2R", bentuk: bentukOval,
+  ukuran: { potret: { w: 600, h: 1800, slots: SLOT_OVAL }, lanskap: { w: 600, h: 1800, slots: SLOT_OVAL } },
+  gambar(x) {
+    x.fillStyle = "#4f5a2a"; x.fillRect(0, 0, W, H);
+    x.fillStyle = "#e6e0d2"; SLOTS.forEach(s => { bentukOval(x, s); x.fill(); });
+    if (gambarOval.naturalWidth) x.drawImage(gambarOval, 0, 0, W, H);
+  },
+  hias(x) { if (gambarOval.naturalWidth) x.drawImage(gambarOval, 0, 0, W, H); }
+});
+
 /* ---------- Bingkai putih klasik 1 foto ---------- */
 FRAMES.splice(1, 0, {
   id: "putih", label: "Putih Klasik", arah: "potret", cetak: "3R",
@@ -632,7 +651,7 @@ document.head.append(h("style", {}, `
 
 async function pilihBingkai() {
   await Promise.all(["110px 'Great Vibes'", "92px 'Pinyon Script'", "500 32px Cinzel", "700 100px 'Dancing Script'"].map(f => document.fonts.load(f))).catch(() => {});
-  await Promise.all([bungaAtas, bungaBawah, ...stikerLucu, gambarStruk, gambarFilm, gambarTiket].map(i => i.decode().catch(() => {})));
+  await Promise.all([bungaAtas, bungaBawah, ...stikerLucu, gambarStruk, gambarFilm, gambarTiket, gambarOval].map(i => i.decode().catch(() => {})));
   const kartu = FRAMES.map((f, i) => {
     ukur(f);
     const cv = h("canvas", { width: W, height: H }), x = cv.getContext("2d");
